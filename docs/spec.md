@@ -94,6 +94,11 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 
 - Theo từng bài: mức tạ nặng nhất, 1RM ước tính theo công thức Epley, khối lượng lớn nhất trong một set, biểu đồ theo thời gian.
 - Tổng quan: số buổi tập mỗi tuần, tổng khối lượng mỗi tuần.
+- Tổng quan theo kỳ (buổi gần nhất, 7 ngày, 4 tuần): thời lượng, tổng khối lượng, số set, và:
+  - Bản đồ nhóm cơ (hình người mặt trước và mặt sau, tự vẽ), 4 mức đậm nhạt và màu xám cho nhóm chưa tập.
+  - Biểu đồ quạt số set theo 6 nhóm: Lưng (lưng xô, lưng dưới, cầu vai), Chân (đùi, mông, bắp chân), Ngực, Vai, Tay (tay trước, tay sau, cẳng tay), Core (bụng).
+  - Danh sách bài đã tập kèm số set và hình nhóm cơ của từng bài; chạm một bài thì bản đồ lớn chỉ tô nhóm cơ của bài đó.
+- Cách tính điểm nhóm cơ: mỗi set đã hoàn thành (không tính khởi động) cho cơ chính 1 điểm, cơ phụ 0,5 điểm. Biểu đồ quạt tính mỗi set một lần cho mỗi nhóm: 1 nếu cơ chính thuộc nhóm, 0,5 nếu chỉ cơ phụ thuộc nhóm. Độ đậm = điểm so với nhóm cơ cao nhất trong kỳ, chia 4 mức đều, làm tròn lên.
 
 ## Sao lưu cloud
 
