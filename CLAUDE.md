@@ -6,7 +6,11 @@ App Android ghi và theo dõi buổi tập thể hình kiểu Hevy, một ngư�
 
 ## Trạng thái
 
-Chưa khởi tạo dự án Expo, chưa có repo GitHub. Việc tiếp theo là giai đoạn 1 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
+Giai đoạn 1 đã làm xong, APK `v0.1.0` có trên Releases, chờ nghiệm thu trên điện thoại. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
+
+- Phát hành: đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 40 phút).
+- Kiểm tra trước khi commit: `npm run check`.
+- Build release trên Windows lỗi vì đường dẫn dài quá 260 ký tự; build APK qua GitHub Actions.
 
 ## Quyết định đã chốt
 
