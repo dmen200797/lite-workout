@@ -6,7 +6,7 @@ App Android ghi và theo dõi buổi tập thể hình kiểu Hevy, một ngư�
 
 ## Trạng thái
 
-Giai đoạn 1 đã làm xong, APK `v0.1.0` có trên Releases, chờ nghiệm thu trên điện thoại. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
+Giai đoạn 1: APK `v0.1.0` crash khi mở (thiếu `expo-symbols`); `v0.1.1` sửa lỗi này, chưa kiểm tra trên máy. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
 
 - Phát hành: đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 40 phút).
 - Kiểm tra trước khi commit: `npm run check`.
