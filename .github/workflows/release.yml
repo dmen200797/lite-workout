@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build APK đã ký
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LITE_KEYSTORE_BASE64 }}
+          LITE_KEYSTORE_PASSWORD: ${{ secrets.LITE_KEYSTORE_PASSWORD }}
+          LITE_KEY_ALIAS: lite
+          LITE_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          # Thiếu khóa thì dừng: APK ký bằng khóa debug sẽ không cài đè được.
+          test -n "$KEYSTORE_BASE64" && test -n "$LITE_KEYSTORE_PASSWORD"
+          export LITE_KEYSTORE="$RUNNER_TEMP/lite.keystore"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$LITE_KEYSTORE"
+          cd android
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/lite-$GITHUB_REF_NAME.apk"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$GITHUB_WORKSPACE/lite-$GITHUB_REF_NAME.apk"
+      - name: Đăng lên Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "lite-$GITHUB_REF_NAME.apk" --title "$GITHUB_REF_NAME" --generate-notes
