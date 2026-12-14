@@ -6,9 +6,9 @@ App Android ghi và theo dõi buổi tập thể hình kiểu Hevy, một ngư�
 
 ## Trạng thái
 
-Giai đoạn 1: APK `v0.1.0` crash khi mở (thiếu `expo-symbols`); `v0.1.1` sửa lỗi này, chưa kiểm tra trên máy. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
+Giai đoạn 1: APK `v0.1.0` crash khi mở (thiếu `expo-symbols`); `v0.1.2` sửa lỗi này, chưa kiểm tra trên máy. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
 
-- Phát hành: đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 40 phút).
+- Phát hành: đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 45 phút, giới hạn job 90 phút).
 - Kiểm tra trước khi commit: `npm run check`.
 - Build release trên Windows lỗi vì đường dẫn dài quá 260 ký tự; build APK qua GitHub Actions.
 
