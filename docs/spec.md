@@ -97,7 +97,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
   - Bỏ đánh dấu set không ảnh hưởng đồng hồ đang chạy. Sửa kg hoặc số lần của set đã xong thì set vẫn xong, không chạy lại đồng hồ. Đánh dấu xong lại thì chạy lại từ đầu.
   - Hết giờ khi đang mở app: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
   - Hết giờ khi app ở nền hoặc tắt màn hình: thông báo hẹn sẵn, rung kèm âm báo mặc định.
-- Thông báo thường trực: tên buổi, giờ bắt đầu và giờ hết nghỉ (chưa đếm từng giây vì expo-notifications chưa hỗ trợ; muốn đếm cần module native riêng); chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
+- Thông báo thường trực: tên buổi và đồng hồ chạy từng giây (module native `modules/workout-notification`): đang nghỉ thì "Đang nghỉ" đếm ngược tới giờ hết nghỉ, không nghỉ thì "Đang tập" đếm lên từ giờ bắt đầu; hết nghỉ khi app đã đóng thì tự đổi sang đếm lên. Chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
 - Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ".
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
 - Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm). Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.

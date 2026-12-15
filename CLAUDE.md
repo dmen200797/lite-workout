@@ -10,9 +10,9 @@ Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Giai 
 
 Đã có: 4 tab, schema 7 bảng (migration `0001` thêm cột nghỉ), 134 bài tập có sẵn, logo, ảnh nhóm cơ trong `assets/muscles/` (CC BY-SA 4.0, phải ghi nguồn ở màn dùng hình). Tab Cài đặt chỉ có tiêu đề.
 
-Cấu trúc: logic thuần trong `src/workout/*.ts` có test bên cạnh (`*.test.ts`, chạy bằng `node --test`, import kèm đuôi `.ts`); `store.ts` là lớp SQLite, `notify.ts` là thông báo. Màn hình trong `src/app/`, các tab trong `src/app/(tabs)/`. Bản thiết kế màn hình: link trong bộ nhớ tự động "Thiết kế giao diện". Huy hiệu kỷ lục và công cụ tính đĩa trong bản thiết kế thuộc giai đoạn 4.
+Cấu trúc: logic thuần trong `src/workout/*.ts` có test bên cạnh (`*.test.ts`, chạy bằng `node --test`, import kèm đuôi `.ts`); `store.ts` là lớp SQLite, `notify.ts` là thông báo; thông báo thường trực có đồng hồ chạy giây do module Kotlin `modules/workout-notification` hiện (tự liên kết qua Expo autolinking). Màn hình trong `src/app/`, các tab trong `src/app/(tabs)/`. Bản thiết kế màn hình: link trong bộ nhớ tự động "Thiết kế giao diện". Huy hiệu kỷ lục và công cụ tính đĩa trong bản thiết kế thuộc giai đoạn 4.
 
-Lệch so với bản thiết kế (có ghi `shortcut:` trong code): sắp xếp bài bằng nút lên/xuống thay vì kéo thả; thông báo thường trực ghi giờ bắt đầu và giờ hết nghỉ thay vì đồng hồ đếm giây; font hệ thống thay vì Barlow Semi Condensed và Be Vietnam Pro.
+Lệch so với bản thiết kế (có ghi `shortcut:` trong code): sắp xếp bài bằng nút lên/xuống thay vì kéo thả; font hệ thống thay vì Barlow Semi Condensed và Be Vietnam Pro.
 
 Phát hành và kiểm tra:
 - Đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 45 phút, giới hạn job 90 phút). Đẩy `main` thì không build.

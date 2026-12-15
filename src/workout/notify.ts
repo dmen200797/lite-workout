@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { AppState } from 'react-native';
 
+import WorkoutNotification from '../../modules/workout-notification';
 import type { Rest } from './rest.ts';
 
 // Thông báo thường trực khi đang tập và báo hết giờ nghỉ, kể cả khi tắt màn hình.
@@ -36,11 +37,8 @@ export function setupNotifications() {
   });
 }
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
 // Gọi sau mỗi thay đổi đồng hồ nghỉ, khi bắt đầu và khi mở lại buổi tập.
-// shortcut: thông báo thường trực ghi giờ bắt đầu và giờ hết nghỉ thay vì đồng hồ chạy từng giây,
-// vì expo-notifications chưa có chronometer; muốn đếm giây thì cần module native riêng.
+// Thông báo thường trực do module native hiện (đồng hồ chạy từng giây); báo hết giờ nghỉ vẫn hẹn bằng expo-notifications.
 export async function syncWorkoutNotifications(workout: { name: string; startedAt: number } & Rest, now = Date.now()) {
   try {
     await schedule(workout, now);
@@ -54,17 +52,9 @@ async function schedule(workout: { name: string; startedAt: number } & Rest, now
   const resting = workout.restEndsAt !== null && workout.restEndsAt > now;
   await Notifications.cancelScheduledNotificationAsync(REST);
   await Notifications.dismissNotificationAsync(REST);
-  await Notifications.scheduleNotificationAsync({
-    identifier: WORKOUT,
-    content: {
-      title: workout.name,
-      body: `Bắt đầu lúc ${clock(workout.startedAt).slice(0, 5)}` + (resting ? `, nghỉ tới ${clock(workout.restEndsAt!)}` : ''),
-      sticky: true,
-      autoDismiss: false,
-      priority: Notifications.AndroidNotificationPriority.LOW,
-    },
-    trigger: { channelId: WORKOUT },
-  });
+  // Gỡ thông báo thường trực kiểu cũ (v0.3.0 trở về trước) nếu còn.
+  await Notifications.dismissNotificationAsync(WORKOUT);
+  WorkoutNotification?.show(workout.name, workout.startedAt, resting ? workout.restEndsAt : null);
   if (resting) {
     await Notifications.scheduleNotificationAsync({
       identifier: REST,
@@ -76,6 +66,11 @@ async function schedule(workout: { name: string; startedAt: number } & Rest, now
 }
 
 export async function clearWorkoutNotifications() {
+  try {
+    WorkoutNotification?.hide();
+  } catch (e) {
+    console.warn(e);
+  }
   await Promise.all([
     Notifications.cancelScheduledNotificationAsync(REST),
     Notifications.dismissNotificationAsync(REST),
