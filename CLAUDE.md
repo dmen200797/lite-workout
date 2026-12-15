@@ -12,7 +12,7 @@ Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Giai 
 
 Cấu trúc: logic thuần trong `src/workout/*.ts` có test bên cạnh (`*.test.ts`, chạy bằng `node --test`, import kèm đuôi `.ts`); `store.ts` là lớp SQLite, `notify.ts` là thông báo; thông báo thường trực có đồng hồ chạy giây do module Kotlin `modules/workout-notification` hiện (tự liên kết qua Expo autolinking). Màn hình trong `src/app/`, các tab trong `src/app/(tabs)/`. Bản thiết kế màn hình: link trong bộ nhớ tự động "Thiết kế giao diện". Huy hiệu kỷ lục và công cụ tính đĩa trong bản thiết kế thuộc giai đoạn 4.
 
-Lệch so với bản thiết kế (có ghi `shortcut:` trong code): sắp xếp bài bằng nút lên/xuống thay vì kéo thả; font hệ thống thay vì Barlow Semi Condensed và Be Vietnam Pro.
+Lệch so với bản thiết kế (có ghi `shortcut:` trong code): sắp xếp bài bằng nút lên/xuống thay vì kéo thả; font hệ thống thay vì Barlow Semi Condensed và Be Vietnam Pro; thẻ ở màn chi tiết bài dùng Chip thay thanh chọn liền khối; công cụ tính đĩa là dòng chữ trên bàn phím thay hình đòn và đĩa; bộ đĩa cố định.
 
 Phát hành và kiểm tra:
 - Đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 45 phút, giới hạn job 90 phút). Đẩy `main` thì không build.

@@ -8,6 +8,7 @@ import { exercises, routineExercises, routines, sets, settings, workoutExercises
 import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
+import { type Metric, newRecords } from './records.ts';
 import { finishPlan, toggleSet } from './sets.ts';
 import { workoutTotals } from './volume.ts';
 
@@ -433,6 +434,12 @@ const setCounts = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.ex
 export function routineUpdateFor(workout: Workout, items: WorkoutItem[]): RoutineItem[] | null {
   if (!workout.routineId || !getRoutine(workout.routineId)) return null;
   return routineUpdate(routineRows(workout.routineId).map(toItem), setCounts(items));
+}
+
+// Huy hiệu kỷ lục của từng set trong buổi, so với các buổi bắt đầu trước buổi này.
+export function recordBadges(workout: Workout, items: WorkoutItem[]): Metric[][][] {
+  const history = pastWorkouts(items.map((i) => i.exercise.id), workout.startedAt);
+  return items.map((i) => newRecords(history.get(i.exercise.id) ?? [], i.sets, i.exercise));
 }
 
 // "Lưu thành routine mới": các bài có set xong, thời gian nghỉ như trong buổi. Buổi trống được gắn vào routine mới

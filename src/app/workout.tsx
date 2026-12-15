@@ -1,15 +1,17 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
 import { Button, colors, IconButton, num, Sheet, styles } from '../ui';
-import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, pressKey } from '../workout/input';
+import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, parseKg, pressKey } from '../workout/input';
 import { confirmRemove } from '../workout/confirm';
 import { notificationsGranted, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
+import { platesText } from '../workout/plates';
 import { previousLabel } from '../workout/previous';
+import { type Metric, recordsText } from '../workout/records';
 import { noRest, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
 import {
@@ -26,6 +28,7 @@ import {
   shiftWorkoutRest,
   toggle,
   updateSet,
+  recordBadges,
   useQuery,
   type Workout,
   workoutItems,
@@ -84,6 +87,7 @@ function NoWorkout() {
 
 function ActiveWorkout({ workout }: { workout: Workout }) {
   const items = useQuery(() => workoutItems(workout), [workout]);
+  const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
   const now = useNow(500);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [typeFor, setTypeFor] = useState<SetRow | null>(null);
@@ -243,10 +247,11 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         {items.length === 0 && (
           <Text style={{ color: colors.muted, padding: 16, textAlign: 'center' }}>Buổi tập chưa có bài nào. Thêm bài để bắt đầu ghi set.</Text>
         )}
-        {items.map((item) => (
+        {items.map((item, i) => (
           <ExerciseBlock
             key={item.id}
             item={item}
+            badges={badges[i]}
             showRest={!editing}
             focus={focus}
             onMenu={() => setMenuFor(item)}
@@ -274,6 +279,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
           label={`${exerciseTitle(focusedItem.item.exercise)}, set ${setMarks(focusedItem.item.sets.map((s) => s.setType))[focusedItem.index]}`}
           sign={focusedItem.item.exercise.type === 'bodyweight' && focus.field === 'kg'}
           nextLabel={columns(focusedItem.item)[0]?.field === focus.field ? 'Tiếp' : 'Xong'}
+          plates={focusedItem.item.exercise.equipment === 'barbell' && focus.field === 'kg' && parseKg(focus.text) !== null ? platesText(parseKg(focus.text)!) : undefined}
           onKey={onKey}
           onNext={onNext}
           onHide={() => setFocus(null)}
@@ -355,6 +361,7 @@ const markColor = (t: SetType) => ({ normal: colors.text, warmup: colors.yellow,
 
 function ExerciseBlock({
   item,
+  badges,
   showRest,
   focus,
   onMenu,
@@ -365,6 +372,7 @@ function ExerciseBlock({
   onFill,
 }: {
   item: WorkoutItem;
+  badges: Metric[][];
   showRest: boolean;
   focus: Focus | null;
   onMenu: () => void;
@@ -400,46 +408,51 @@ function ExerciseBlock({
       {item.sets.map((set, index) => {
         const prev = item.prev[index];
         return (
-          <View key={set.id} style={[grid.row, { borderRadius: 8, backgroundColor: set.completed ? colors.doneRow : 'transparent' }]}>
-            <Pressable style={grid.mark} onPress={() => onType(set)} accessibilityLabel={`Loại set ${setTypes[set.setType]}`}>
-              <Text style={[{ color: markColor(set.setType), fontSize: 17, fontWeight: '700', textAlign: 'center' }, num]}>{marks[index]}</Text>
-            </Pressable>
-            <Pressable style={grid.prev} onPress={() => prev && onFill(set, prev)} disabled={!prev} accessibilityLabel="Điền theo lần trước">
-              <Text style={[{ color: colors.muted, fontSize: 14, textAlign: 'center' }, num]} numberOfLines={1}>
-                {previousLabel(prev, type)}
-              </Text>
-            </Pressable>
-            {cols.map((c, i) =>
-              c ? (
-                <Pressable
-                  key={i}
-                  onPress={(e) => onCell(set, c.field, e.nativeEvent.pageY)}
-                  style={[grid.cell, grid.input, focus?.setId === set.id && focus.field === c.field && { borderColor: colors.accent }]}
-                >
-                  <Text style={[{ color: colors.text, fontSize: 18, fontWeight: '600' }, num]}>
-                    {focus?.setId === set.id && focus.field === c.field
-                      ? c.field === 'clock'
-                        ? focus.text && formatClock(parseClock(focus.text)!)
-                        : focus.text
-                      : cellText(c.field, set, type)}
-                  </Text>
-                </Pressable>
-              ) : (
-                <View key={i} style={grid.cell} />
-              ),
+          <Fragment key={set.id}>
+            <View style={[grid.row, { borderRadius: 8, backgroundColor: set.completed ? colors.doneRow : 'transparent' }]}>
+              <Pressable style={grid.mark} onPress={() => onType(set)} accessibilityLabel={`Loại set ${setTypes[set.setType]}`}>
+                <Text style={[{ color: markColor(set.setType), fontSize: 17, fontWeight: '700', textAlign: 'center' }, num]}>{marks[index]}</Text>
+              </Pressable>
+              <Pressable style={grid.prev} onPress={() => prev && onFill(set, prev)} disabled={!prev} accessibilityLabel="Điền theo lần trước">
+                <Text style={[{ color: colors.muted, fontSize: 14, textAlign: 'center' }, num]} numberOfLines={1}>
+                  {previousLabel(prev, type)}
+                </Text>
+              </Pressable>
+              {cols.map((c, i) =>
+                c ? (
+                  <Pressable
+                    key={i}
+                    onPress={(e) => onCell(set, c.field, e.nativeEvent.pageY)}
+                    style={[grid.cell, grid.input, focus?.setId === set.id && focus.field === c.field && { borderColor: colors.accent }]}
+                  >
+                    <Text style={[{ color: colors.text, fontSize: 18, fontWeight: '600' }, num]}>
+                      {focus?.setId === set.id && focus.field === c.field
+                        ? c.field === 'clock'
+                          ? focus.text && formatClock(parseClock(focus.text)!)
+                          : focus.text
+                        : cellText(c.field, set, type)}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <View key={i} style={grid.cell} />
+                ),
+              )}
+              <Pressable
+                style={grid.check}
+                onPress={(e) => onToggle(index, e.nativeEvent.pageY)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: set.completed }}
+                accessibilityLabel="Đánh dấu hoàn thành set"
+              >
+                <View style={[grid.box, { backgroundColor: set.completed ? colors.green : colors.field }]}>
+                  <Text style={{ color: set.completed ? colors.accentText : colors.muted, fontSize: 15, fontWeight: '800' }}>✓</Text>
+                </View>
+              </Pressable>
+            </View>
+            {badges[index]?.length > 0 && (
+              <Text style={[{ color: colors.yellow, fontSize: 13, paddingLeft: 48, paddingBottom: 4 }, num]}>★ Kỷ lục mới: {recordsText(badges[index], set, item.exercise)}</Text>
             )}
-            <Pressable
-              style={grid.check}
-              onPress={(e) => onToggle(index, e.nativeEvent.pageY)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: set.completed }}
-              accessibilityLabel="Đánh dấu hoàn thành set"
-            >
-              <View style={[grid.box, { backgroundColor: set.completed ? colors.green : colors.field }]}>
-                <Text style={{ color: set.completed ? colors.accentText : colors.muted, fontSize: 15, fontWeight: '800' }}>✓</Text>
-              </View>
-            </Pressable>
-          </View>
+          </Fragment>
         );
       })}
       <Button label="Thêm set" style={{ marginTop: 4, minHeight: 44, backgroundColor: colors.surface }} onPress={() => addSet(item)} />
@@ -486,6 +499,7 @@ function Keypad({
   label,
   sign,
   nextLabel,
+  plates,
   onKey,
   onNext,
   onHide,
@@ -494,6 +508,7 @@ function Keypad({
   label: string;
   sign: boolean;
   nextLabel: string;
+  plates?: string;
   onKey: (k: Key) => void;
   onNext: () => void;
   onHide: () => void;
@@ -516,6 +531,8 @@ function Keypad({
         </Text>
         <Button kind="ghost" label="Ẩn" onPress={onHide} style={{ minHeight: 44 }} />
       </View>
+      {/* shortcut: dòng chữ thay cho hình đòn và đĩa của bản thiết kế. */}
+      {plates && <Text style={[{ color: colors.text, fontSize: 13, paddingLeft: 8, paddingBottom: 6 }, num]}>{plates}</Text>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {keys.map((x) => (
           <KeyButton key={x.key} text={x.text} small={x.small} onPress={() => onKey(x.key)} />

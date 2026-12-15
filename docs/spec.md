@@ -138,6 +138,15 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
   - Danh sách bài đã tập kèm số set và hình nhóm cơ của từng bài; chạm một bài thì bản đồ lớn chỉ tô nhóm cơ của bài đó.
 - Cách tính điểm nhóm cơ: mỗi set đã hoàn thành (không tính khởi động) cho cơ chính 1 điểm, cơ phụ 0,5 điểm. Biểu đồ quạt tính mỗi set một lần cho mỗi nhóm: 1 nếu cơ chính thuộc nhóm, 0,5 nếu chỉ cơ phụ thuộc nhóm. Độ đậm = điểm so với nhóm cơ cao nhất trong kỳ, chia 4 mức đều, làm tròn lên.
 
+**Thống kê, kỷ lục, công cụ tính đĩa: quy tắc chi tiết (chốt 2026-12-16)**
+
+- Kỷ lục theo loại bài: tạ và máy có tạ nặng nhất, 1RM Epley (kg × (1 + lần/30), set 1 lần thì bằng kg), khối lượng lớn nhất một set; trọng lượng cơ thể có số lần nhiều nhất và +kg nặng nhất; bài thời gian có thời gian dài nhất; cardio có quãng đường xa nhất và thời gian dài nhất. Set khởi động không tính; set drop và thất bại có tính.
+- Kỷ lục tính khi cần từ bảng set, không lưu bảng riêng; sửa, xóa buổi cũ thì kỷ lục tự đúng.
+- Huy hiệu hiện ngay khi tích set, xét mọi kỷ lục của loại bài: phải vượt hẳn kỷ lục các buổi đã lưu và các set trước trong buổi; set sau vượt thì huy hiệu chuyển sang set sau; nhiều kỷ lục cùng set gộp một dòng. Lần đầu tập bài thì không có huy hiệu. Màn kết thúc liệt kê kỷ lục mới theo bài.
+- Màn chi tiết bài có ba thẻ Biểu đồ, Kỷ lục, Lịch sử. Biểu đồ mỗi buổi một cột (set tốt nhất của buổi), chip chỉ số theo kỷ lục của loại bài (một chỉ số thì ẩn chip), khoảng 3 tháng (mặc định), 1 năm, tất cả, có chênh lệch so với buổi trước. Kỷ lục ghi kèm set lập kỷ lục.
+- Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa; hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
+- Màn Hồ sơ ở bản sau (`v0.5.x`): tab Cài đặt thành Hồ sơ, Cài đặt mở bằng bánh răng; tuần tính từ thứ Hai, biểu đồ tuần 6 tuần gần nhất.
+
 ## Sao lưu cloud
 
 App sao lưu toàn bộ dữ liệu vào thư mục ẩn appDataFolder trên Google Drive của anh; không có server riêng, không phát sinh chi phí. Mục đích là sao lưu và khôi phục khi mất hoặc đổi máy, không phải đồng bộ nhiều thiết bị.

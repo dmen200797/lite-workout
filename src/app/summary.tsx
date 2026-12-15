@@ -5,12 +5,15 @@ import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, colors, num, Screen, styles } from '../ui';
 import { formatClock } from '../workout/input';
 import { confirmCancel } from '../workout/confirm';
+import { recordsText } from '../workout/records';
 import { clearWorkoutNotifications } from '../workout/notify';
 import { finishPlan } from '../workout/sets';
 import {
   activeWorkout,
+  exerciseTitle,
   finishWorkout,
   getRoutine,
+  recordBadges,
   replaceRoutineItems,
   routineUpdateFor,
   saveAsRoutine,
@@ -21,7 +24,7 @@ import {
 } from '../workout/store';
 import { workoutTotals } from '../workout/volume';
 
-// Kết thúc buổi. Kỷ lục ở giai đoạn 4.
+// Kết thúc buổi: thời lượng, khối lượng, số set, kỷ lục mới; lưu hoặc hủy.
 export default function Summary() {
   const workout = useQuery(activeWorkout);
   if (!workout) return null;
@@ -32,6 +35,10 @@ function SummaryOf({ workout }: { workout: Workout }) {
   const items = useQuery(() => workoutItems(workout), [workout]);
   const [now] = useState(Date.now());
   const totals = workoutTotals(items);
+  const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
+  const records = items.flatMap((item, i) =>
+    item.sets.flatMap((set, j) => (badges[i][j].length ? [{ key: set.id, title: exerciseTitle(item.exercise), text: recordsText(badges[i][j], set, item.exercise) }] : [])),
+  );
   const home = () => router.dismissTo('/');
 
   const commit = (after?: () => void) => {
@@ -65,6 +72,17 @@ function SummaryOf({ workout }: { workout: Workout }) {
           <Stat value={Math.round(totals.volume).toLocaleString('vi-VN')} label="Khối lượng (kg)" />
           <Stat value={String(totals.doneSets)} label="Set" />
         </View>
+        {records.length > 0 && (
+          <View style={{ gap: 6, paddingBottom: 20 }}>
+            <Text style={styles.label}>Kỷ lục mới</Text>
+            {records.map((r) => (
+              <View key={r.key} style={{ backgroundColor: colors.warnBg, borderRadius: 12, padding: 12 }}>
+                <Text style={{ color: colors.yellow, fontWeight: '600' }}>★ {r.title}</Text>
+                <Text style={[{ color: colors.text }, num]}>{r.text}</Text>
+              </View>
+            ))}
+          </View>
+        )}
         <Text style={styles.label}>Ghi chú</Text>
         <TextInput
           defaultValue={workout.notes ?? ''}
