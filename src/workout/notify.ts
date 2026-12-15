@@ -53,6 +53,7 @@ export async function syncWorkoutNotifications(workout: { name: string; startedA
 async function schedule(workout: { name: string; startedAt: number } & Rest, now: number) {
   const resting = workout.restEndsAt !== null && workout.restEndsAt > now;
   await Notifications.cancelScheduledNotificationAsync(REST);
+  await Notifications.dismissNotificationAsync(REST);
   await Notifications.scheduleNotificationAsync({
     identifier: WORKOUT,
     content: {
@@ -75,7 +76,11 @@ async function schedule(workout: { name: string; startedAt: number } & Rest, now
 }
 
 export async function clearWorkoutNotifications() {
-  await Promise.all([Notifications.cancelScheduledNotificationAsync(REST), Notifications.dismissNotificationAsync(WORKOUT)]).catch((e) => console.warn(e));
+  await Promise.all([
+    Notifications.cancelScheduledNotificationAsync(REST),
+    Notifications.dismissNotificationAsync(REST),
+    Notifications.dismissNotificationAsync(WORKOUT),
+  ]).catch((e) => console.warn(e));
 }
 
 export async function notificationsGranted(): Promise<boolean> {

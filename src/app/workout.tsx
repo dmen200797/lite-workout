@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
+import { AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
@@ -14,6 +14,7 @@ import { setMarks } from '../workout/sets';
 import {
   activeWorkout,
   addSet,
+  exerciseTitle,
   deleteSet,
   restSecondsFor,
   type SetRow,
@@ -127,12 +128,22 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
     }
   };
 
-  const focusCell = (set: SetRow, field: Field) => setFocus({ setId: set.id, field, text: fieldText(field, set), fresh: true });
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  // Cuộn hàng đang nhập lên trên bàn phím số; pageY là vị trí chạm trên màn hình.
+  const reveal = (pageY?: number) => {
+    const limit = Dimensions.get('window').height - KEYPAD_HEIGHT - 72;
+    if (pageY !== undefined && pageY > limit) setTimeout(() => scrollRef.current?.scrollTo({ y: scrollY.current + pageY - limit }), 50);
+  };
+  const focusCell = (set: SetRow, field: Field, pageY?: number) => {
+    setFocus({ setId: set.id, field, text: fieldText(field, set), fresh: true });
+    reveal(pageY);
+  };
 
-  const doToggle = (item: WorkoutItem, index: number) => {
+  const doToggle = (item: WorkoutItem, index: number, pageY?: number) => {
     const result = toggle(workout, item, index);
     if ('missing' in result) {
-      focusCell(item.sets[index], result.missing);
+      focusCell(item.sets[index], result.missing, pageY);
       return false;
     }
     if (result.set.completed) restChanged();
@@ -201,7 +212,14 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         />
       )}
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 24, gap: 20 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={100}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: focus ? KEYPAD_HEIGHT : 24, gap: 20 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {items.length === 0 && (
           <Text style={{ color: colors.muted, padding: 16, textAlign: 'center' }}>Buổi tập chưa có bài nào. Thêm bài để bắt đầu ghi set.</Text>
         )}
@@ -214,9 +232,9 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
             onRest={() => setRestFor(item)}
             onType={(set) => setTypeFor(set)}
             onCell={focusCell}
-            onToggle={(index) => {
+            onToggle={(index, pageY) => {
               setFocus(null);
-              doToggle(item, index);
+              doToggle(item, index, pageY);
             }}
             onFill={(set, prev) => {
               const [first, second] = columns(item);
@@ -232,7 +250,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
       {focus && focusedItem && (
         <Keypad
           field={focus.field}
-          label={`${focusedItem.item.exercise.name}, set ${setMarks(focusedItem.item.sets.map((s) => s.setType))[focusedItem.index]}`}
+          label={`${exerciseTitle(focusedItem.item.exercise)}, set ${setMarks(focusedItem.item.sets.map((s) => s.setType))[focusedItem.index]}`}
           sign={focusedItem.item.exercise.type === 'bodyweight' && focus.field === 'kg'}
           nextLabel={columns(focusedItem.item)[0]?.field === focus.field ? 'Tiếp' : 'Xong'}
           onKey={onKey}
@@ -270,7 +288,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         />
       </Sheet>
 
-      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.exercise.name}>
+      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? exerciseTitle(menuFor.exercise) : undefined}>
         <Button
           kind="ghost"
           label="Thời gian nghỉ"
@@ -327,8 +345,8 @@ function ExerciseBlock({
   onMenu: () => void;
   onRest: () => void;
   onType: (set: SetRow) => void;
-  onCell: (set: SetRow, field: Field) => void;
-  onToggle: (index: number) => void;
+  onCell: (set: SetRow, field: Field, pageY: number) => void;
+  onToggle: (index: number, pageY: number) => void;
   onFill: (set: SetRow, prev: NonNullable<WorkoutItem['prev'][number]>) => void;
 }) {
   const cols = columns(item);
@@ -338,7 +356,7 @@ function ExerciseBlock({
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingTop: 12 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.exercise, fontSize: 15, fontWeight: '600' }}>{item.exercise.name}</Text>
+          <Text style={{ color: colors.exercise, fontSize: 15, fontWeight: '600' }}>{exerciseTitle(item.exercise)}</Text>
           <Pressable onPress={onRest} hitSlop={8} accessibilityRole="button" accessibilityLabel="Đổi thời gian nghỉ">
             <Text style={[{ color: colors.muted, fontSize: 13 }, num]}>Nghỉ {formatClock(restSecondsFor(item))}</Text>
           </Pressable>
@@ -350,7 +368,7 @@ function ExerciseBlock({
         <Text style={[grid.head, grid.prev]}>Lần trước</Text>
         <Text style={[grid.head, grid.cell]}>{cols[0]?.head ?? ''}</Text>
         <Text style={[grid.head, grid.cell]}>{cols[1]?.head ?? ''}</Text>
-        <Text style={[grid.head, grid.check]}>Xong</Text>
+        <Text style={[grid.head, { width: 44 }]}>Xong</Text>
       </View>
       {item.sets.map((set, index) => {
         const prev = item.prev[index];
@@ -368,7 +386,7 @@ function ExerciseBlock({
               c ? (
                 <Pressable
                   key={i}
-                  onPress={() => onCell(set, c.field)}
+                  onPress={(e) => onCell(set, c.field, e.nativeEvent.pageY)}
                   style={[grid.cell, grid.input, focus?.setId === set.id && focus.field === c.field && { borderColor: colors.accent }]}
                 >
                   <Text style={[{ color: colors.text, fontSize: 18, fontWeight: '600' }, num]}>
@@ -385,7 +403,7 @@ function ExerciseBlock({
             )}
             <Pressable
               style={grid.check}
-              onPress={() => onToggle(index)}
+              onPress={(e) => onToggle(index, e.nativeEvent.pageY)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: set.completed }}
               accessibilityLabel="Đánh dấu hoàn thành set"
@@ -401,6 +419,8 @@ function ExerciseBlock({
     </View>
   );
 }
+
+const KEYPAD_HEIGHT = 300; // chiều cao bàn phím số (dp), gồm thanh tiêu đề
 
 const grid = {
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingVertical: 2 },
@@ -509,7 +529,7 @@ function KeyButton({ text, onPress, small, primary, accent }: { text: string; on
 function RestPicker({ item, onClose }: { item: WorkoutItem; onClose: () => void }) {
   const [sec, setSec] = useState(restSecondsFor(item));
   return (
-    <Sheet visible onClose={onClose} title={`Nghỉ sau mỗi set ${item.exercise.name}`}>
+    <Sheet visible onClose={onClose} title={`Nghỉ sau mỗi set ${exerciseTitle(item.exercise)}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 12 }}>
         <Button label="−15" onPress={() => setSec((s) => Math.max(0, s - 15))} />
         <Text style={[{ color: colors.text, fontSize: 30, fontWeight: '600', minWidth: 90, textAlign: 'center' }, num]}>{formatClock(sec)}</Text>

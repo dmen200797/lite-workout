@@ -3,7 +3,7 @@ import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect, useMemo, useReducer } from 'react';
 
 import { db } from '../db';
-import type { ExerciseType } from '../db/catalog';
+import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
@@ -267,3 +267,6 @@ export function setExerciseHidden(id: string, isHidden: boolean) {
 export function deleteExercise(id: string) {
   db.update(exercises).set({ deletedAt: Date.now() }).where(eq(exercises.id, id)).run();
 }
+
+// Tên hiển thị kèm dụng cụ, vì cùng động tác khác dụng cụ là hai bài riêng.
+export const exerciseTitle = (e: Pick<Exercise, 'name' | 'equipment'>) => `${e.name} (${equipment[e.equipment]})`;

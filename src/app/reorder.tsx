@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Button, colors, IconButton, Row, Screen } from '../ui';
 import { confirmRemove } from '../workout/confirm';
-import { activeWorkout, moveItem, useQuery, workoutItems } from '../workout/store';
+import { activeWorkout, exerciseTitle, moveItem, useQuery, workoutItems } from '../workout/store';
 
 // shortcut: đổi thứ tự bằng nút lên/xuống thay vì kéo thả như bản thiết kế, vì kéo thả cần thêm thư viện cử chỉ.
 export default function Reorder() {
@@ -19,7 +19,7 @@ export default function Reorder() {
         {items.map((item, index) => (
           <Row
             key={item.id}
-            title={item.exercise.name}
+            title={exerciseTitle(item.exercise)}
             subtitle={`${item.sets.filter((s) => s.completed).length}/${item.sets.length} set đã xong`}
             right={
               <View style={{ flexDirection: 'row' }}>

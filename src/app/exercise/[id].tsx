@@ -5,7 +5,7 @@ import { equipment, muscles } from '../../db/catalog';
 import { Button, colors, num, Screen, styles } from '../../ui';
 import { previousLabel } from '../../workout/previous';
 import { setMarks } from '../../workout/sets';
-import { getExercise, pastWorkouts, setExerciseHidden, useQuery } from '../../workout/store';
+import { exerciseTitle, getExercise, pastWorkouts, setExerciseHidden, useQuery } from '../../workout/store';
 
 // Chi tiết bài. Giai đoạn 2 chỉ có danh sách các lần tập; kỷ lục và biểu đồ ở giai đoạn 4.
 export default function ExerciseDetail() {
@@ -18,7 +18,7 @@ export default function ExerciseDetail() {
   return (
     <Screen
       back
-      title={exercise.name}
+      title={exerciseTitle(exercise)}
       right={exercise.source === 'user' && <Button kind="ghost" label="Sửa" onPress={() => router.push({ pathname: '/exercise-form', params: { id } })} />}
     >
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 4 }}>

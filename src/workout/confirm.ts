@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 
 import { clearWorkoutNotifications } from './notify';
-import { cancelWorkout, removeItem, type Workout, type WorkoutItem } from './store';
+import { cancelWorkout, exerciseTitle, removeItem, type Workout, type WorkoutItem } from './store';
 
 // Bỏ bài: chỉ hỏi khi bài đã có set xong (Q22).
 export function confirmRemove(item: WorkoutItem, done?: () => void) {
@@ -10,7 +10,7 @@ export function confirmRemove(item: WorkoutItem, done?: () => void) {
     done?.();
   };
   if (!item.sets.some((s) => s.completed)) return remove();
-  Alert.alert(`Bỏ ${item.exercise.name}?`, 'Các set đã ghi của bài này sẽ bị xóa.', [
+  Alert.alert(`Bỏ ${exerciseTitle(item.exercise)}?`, 'Các set đã ghi của bài này sẽ bị xóa.', [
     { text: 'Không', style: 'cancel' },
     { text: 'Bỏ bài', style: 'destructive', onPress: remove },
   ]);
