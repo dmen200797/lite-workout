@@ -144,7 +144,7 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 
 1. Nền móng: tạo repo, dựng Expo + SQLite + Drizzle, schema và dữ liệu bài tập có sẵn, GitHub Actions build APK ký sẵn.
 2. Thư viện bài tập và ghi buổi tập, gồm yêu cầu chạy nền, đồng hồ nghỉ, cột "Lần trước". Chỉ buổi trống (routine ở giai đoạn 3). Màn chi tiết bài chỉ có danh sách các lần tập. Tóm tắt: tên, thời lượng, tổng khối lượng, số set, ghi chú, lưu hoặc hủy; lưu xong về tab Tập. Huy hiệu kỷ lục, công cụ tính đĩa, kỷ lục và biểu đồ ở màn chi tiết bài để sang giai đoạn 4, dù bản thiết kế đã vẽ.
-3. Routine và lịch sử.
+3. Routine và lịch sử. Thêm module Android nhỏ để thông báo thường trực đếm ngược giờ nghỉ (chronometer) như bản thiết kế, thay cho dòng "nghỉ tới HH:MM:SS" ở giai đoạn 2.
 4. Thống kê, kỷ lục, công cụ tính đĩa.
 5. Sao lưu Google Drive và xuất nhập JSON (cần anh tạo OAuth client theo hướng dẫn).
 
