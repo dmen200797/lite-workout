@@ -6,7 +6,7 @@ App Android ghi và theo dõi buổi tập thể hình kiểu Hevy, một ngư�
 
 ## Trạng thái
 
-Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Giai đoạn 2 (thư viện bài tập, ghi buổi tập, đồng hồ nghỉ, thông báo) đã code xong theo các quyết định ở mục "Quy tắc chi tiết" của đặc tả. APK `v0.2.1` đã thử trên máy ảo (cài đè giữ dữ liệu, báo hết giờ nghỉ đúng giây khi app bị đóng và tắt màn hình, mở lại về buổi đang dở) và trên điện thoại Samsung (báo và rung khi hết giờ nghỉ). Giai đoạn 3: routine và lịch sử đã code xong, chưa build APK (`v0.3.0`); module đếm ngược trong thông báo thường trực để `v0.3.1`. Cập nhật mục này khi xong mỗi giai đoạn.
+Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Giai đoạn 2 (thư viện bài tập, ghi buổi tập, đồng hồ nghỉ, thông báo) đã code xong theo các quyết định ở mục "Quy tắc chi tiết" của đặc tả. APK `v0.2.1` đã thử trên máy ảo (cài đè giữ dữ liệu, báo hết giờ nghỉ đúng giây khi app bị đóng và tắt màn hình, mở lại về buổi đang dở) và trên điện thoại Samsung (báo và rung khi hết giờ nghỉ). Giai đoạn 3 (routine, lịch sử, thông báo thường trực đếm ngược bằng module Kotlin) đã code xong; APK `v0.3.1` đã thử trên máy ảo (routine, hỏi cập nhật routine, lịch sử, sửa buổi, thông báo đếm ngược và tự đổi sang đếm lên khi hết nghỉ lúc app đã bị đóng); chưa thử trên điện thoại Samsung. Cập nhật mục này khi xong mỗi giai đoạn.
 
 Đã có: 4 tab, schema 7 bảng (migration `0001` thêm cột nghỉ), 134 bài tập có sẵn, logo, ảnh nhóm cơ trong `assets/muscles/` (CC BY-SA 4.0, phải ghi nguồn ở màn dùng hình). Tab Cài đặt chỉ có tiêu đề.
 
