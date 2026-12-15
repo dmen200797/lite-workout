@@ -1,0 +1,529 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
+import { Button, colors, IconButton, num, Sheet, styles } from '../ui';
+import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, pressKey } from '../workout/input';
+import { confirmRemove } from '../workout/confirm';
+import { notificationsGranted, syncWorkoutNotifications } from '../workout/notify';
+import { previousLabel } from '../workout/previous';
+import { noRest, restRemaining } from '../workout/rest';
+import { setMarks } from '../workout/sets';
+import {
+  activeWorkout,
+  addSet,
+  deleteSet,
+  restSecondsFor,
+  type SetRow,
+  setItemRest,
+  setRest,
+  shiftWorkoutRest,
+  toggle,
+  updateSet,
+  useQuery,
+  type Workout,
+  workoutItems,
+  type WorkoutItem,
+} from '../workout/store';
+import { workoutTotals } from '../workout/volume';
+
+type Column = { field: Field; head: string } | null;
+type Focus = { setId: string; field: Field; text: string; fresh: boolean };
+
+// Hai cột nhập của từng loại bài; null là cột trống.
+function columns(item: WorkoutItem): [Column, Column] {
+  switch (item.exercise.type) {
+    case 'bodyweight':
+      return [{ field: 'kg', head: '+kg' }, { field: 'reps', head: 'Lần' }];
+    case 'duration':
+      return [null, { field: 'sec', head: 'Giây' }];
+    case 'cardio':
+      return [{ field: 'km', head: 'km' }, { field: 'clock', head: 'Phút:giây' }];
+    default:
+      return [{ field: 'kg', head: item.exercise.weightCount === 2 ? 'kg/quả' : 'kg' }, { field: 'reps', head: 'Lần' }];
+  }
+}
+
+function cellText(field: Field, set: SetRow, type: ExerciseType): string {
+  if (field === 'kg') return type === 'bodyweight' && (set.weightKg ?? 0) > 0 ? '+' + formatKg(set.weightKg) : formatKg(set.weightKg);
+  if (field === 'km') return set.distanceM === null ? '' : formatKm(set.distanceM);
+  if (field === 'clock') return set.durationSec === null ? '' : formatClock(set.durationSec);
+  return fieldText(field, set);
+}
+
+function useNow(ms: number) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+export default function WorkoutScreen() {
+  const workout = useQuery(activeWorkout);
+  if (!workout) return <NoWorkout />;
+  return <ActiveWorkout workout={workout} />;
+}
+
+function NoWorkout() {
+  // Buổi vừa lưu hoặc hủy: quay về tab Tập.
+  useEffect(() => {
+    router.dismissTo('/');
+  }, []);
+  return null;
+}
+
+function ActiveWorkout({ workout }: { workout: Workout }) {
+  const items = useQuery(() => workoutItems(workout), [workout]);
+  const now = useNow(500);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [typeFor, setTypeFor] = useState<SetRow | null>(null);
+  const [menuFor, setMenuFor] = useState<WorkoutItem | null>(null);
+  const [restFor, setRestFor] = useState<WorkoutItem | null>(null);
+  const [granted, setGranted] = useState(true);
+
+  // Thông báo thường trực: đặt lại khi mở buổi tập (kể cả sau khi máy khởi động lại).
+  useEffect(() => {
+    syncWorkoutNotifications(workout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workout.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const check = () => notificationsGranted().then(setGranted);
+      check();
+      const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+      return () => sub.remove();
+    }, []),
+  );
+
+  // Hết giờ nghỉ khi đang mở app: rung và báo trên thanh nghỉ 3 giây (Q21).
+  const left = restRemaining(workout, now);
+  const lastLeft = useRef(left);
+  const [doneFlashUntil, setDoneFlashUntil] = useState(0);
+  useEffect(() => {
+    if (lastLeft.current > 0 && left === 0 && workout.restEndsAt !== null) {
+      Vibration.vibrate([0, 400, 200, 400]);
+      setDoneFlashUntil(Date.now() + 3000);
+    }
+    lastLeft.current = left;
+  }, [left, workout.restEndsAt]);
+
+  const totals = workoutTotals(items);
+  const elapsed = formatClock(Math.floor((now - workout.startedAt) / 1000));
+
+  const restChanged = () => {
+    const w = activeWorkout();
+    if (w) syncWorkoutNotifications(w);
+  };
+
+  const find = (setId: string) => {
+    for (const item of items) {
+      const index = item.sets.findIndex((s) => s.id === setId);
+      if (index >= 0) return { item, index, set: item.sets[index] };
+    }
+  };
+
+  const focusCell = (set: SetRow, field: Field) => setFocus({ setId: set.id, field, text: fieldText(field, set), fresh: true });
+
+  const doToggle = (item: WorkoutItem, index: number) => {
+    const result = toggle(workout, item, index);
+    if ('missing' in result) {
+      focusCell(item.sets[index], result.missing);
+      return false;
+    }
+    if (result.set.completed) restChanged();
+    return true;
+  };
+
+  const onKey = (key: Key) => {
+    if (!focus) return;
+    const hit = find(focus.setId);
+    if (!hit) return setFocus(null);
+    const allowNegative = hit.item.exercise.type === 'bodyweight' && focus.field === 'kg';
+    const text = pressKey(focus.text, key, { field: focus.field, fresh: focus.fresh, allowNegative });
+    setFocus({ ...focus, text, fresh: false });
+    updateSet(focus.setId, fieldPatch(focus.field, text));
+  };
+
+  const onNext = () => {
+    if (!focus) return;
+    const hit = find(focus.setId);
+    if (!hit) return setFocus(null);
+    const [first, second] = columns(hit.item);
+    if (first && second && focus.field === first.field) return focusCell(hit.set, second.field);
+    if (hit.set.completed) return setFocus(null);
+    if (doToggle(hit.item, hit.index)) setFocus(null);
+  };
+
+  const focusedItem = focus ? find(focus.setId) : undefined;
+  const flash = doneFlashUntil > now;
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 18, fontWeight: '700' }} numberOfLines={1}>
+            {workout.name}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <Text style={[{ color: colors.muted, fontSize: 16, fontWeight: '600' }, num]}>{elapsed}</Text>
+            <Text style={[{ color: colors.muted, fontSize: 13, alignSelf: 'center' }, num]}>{Math.round(totals.volume).toLocaleString('vi-VN')} kg</Text>
+          </View>
+        </View>
+        <Button kind="primary" label="Kết thúc" style={{ minHeight: 44 }} onPress={() => router.push('/summary')} />
+      </View>
+
+      {!granted && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warnBg, paddingLeft: 16 }}>
+          <Text style={{ flex: 1, color: colors.text, fontSize: 13 }}>Báo hết giờ nghỉ sẽ không hiện vì Lite chưa được phép gửi thông báo.</Text>
+          <Button kind="ghost" label="Sửa" onPress={() => router.push('/permissions')} />
+        </View>
+      )}
+
+      {(left > 0 || flash) && (
+        <RestBar
+          left={left}
+          total={workout.restTotalSec ?? 1}
+          done={flash && left === 0}
+          onShift={(d) => {
+            shiftWorkoutRest(workout, d);
+            restChanged();
+          }}
+          onSkip={() => {
+            setRest(workout.id, noRest);
+            setDoneFlashUntil(0);
+            restChanged();
+          }}
+        />
+      )}
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 24, gap: 20 }} keyboardShouldPersistTaps="handled">
+        {items.length === 0 && (
+          <Text style={{ color: colors.muted, padding: 16, textAlign: 'center' }}>Buổi tập chưa có bài nào. Thêm bài để bắt đầu ghi set.</Text>
+        )}
+        {items.map((item) => (
+          <ExerciseBlock
+            key={item.id}
+            item={item}
+            focus={focus}
+            onMenu={() => setMenuFor(item)}
+            onRest={() => setRestFor(item)}
+            onType={(set) => setTypeFor(set)}
+            onCell={focusCell}
+            onToggle={(index) => {
+              setFocus(null);
+              doToggle(item, index);
+            }}
+            onFill={(set, prev) => {
+              const [first, second] = columns(item);
+              const patch = {};
+              for (const c of [first, second]) if (c) Object.assign(patch, fieldPatch(c.field, fieldText(c.field, prev)));
+              updateSet(set.id, patch);
+            }}
+          />
+        ))}
+        <Button label="Thêm bài tập" onPress={() => router.push('/add-exercise')} />
+      </ScrollView>
+
+      {focus && focusedItem && (
+        <Keypad
+          field={focus.field}
+          label={`${focusedItem.item.exercise.name}, set ${setMarks(focusedItem.item.sets.map((s) => s.setType))[focusedItem.index]}`}
+          sign={focusedItem.item.exercise.type === 'bodyweight' && focus.field === 'kg'}
+          nextLabel={columns(focusedItem.item)[0]?.field === focus.field ? 'Tiếp' : 'Xong'}
+          onKey={onKey}
+          onNext={onNext}
+          onHide={() => setFocus(null)}
+        />
+      )}
+
+      <Sheet visible={!!typeFor} onClose={() => setTypeFor(null)} title="Loại set">
+        {(Object.keys(setTypes) as SetType[]).map((t) => (
+          <Pressable
+            key={t}
+            onPress={() => {
+              updateSet(typeFor!.id, { setType: t });
+              setTypeFor(null);
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}
+          >
+            <Text style={[{ width: 28, fontSize: 18, fontWeight: '700', color: markColor(t) }, num]}>{t === 'normal' ? '1' : setMarks([t])[0]}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: '500' }}>{setTypes[t]}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13 }}>{typeHints[t]}</Text>
+            </View>
+            {typeFor?.setType === t && <Text style={{ color: colors.accent, fontSize: 18 }}>✓</Text>}
+          </Pressable>
+        ))}
+        <Button
+          kind="danger"
+          label="Xóa set này"
+          onPress={() => {
+            deleteSet(typeFor!.id);
+            if (focus?.setId === typeFor!.id) setFocus(null);
+            setTypeFor(null);
+          }}
+        />
+      </Sheet>
+
+      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor?.exercise.name}>
+        <Button
+          kind="ghost"
+          label="Thời gian nghỉ"
+          onPress={() => {
+            setRestFor(menuFor);
+            setMenuFor(null);
+          }}
+        />
+        <Button
+          kind="ghost"
+          label="Sắp xếp bài"
+          onPress={() => {
+            setMenuFor(null);
+            router.push('/reorder');
+          }}
+        />
+        <Button
+          kind="danger"
+          label="Bỏ bài này"
+          onPress={() => {
+            const item = menuFor!;
+            setMenuFor(null);
+            confirmRemove(item, () => setFocus(null));
+          }}
+        />
+      </Sheet>
+
+      {restFor && <RestPicker item={restFor} onClose={() => setRestFor(null)} />}
+    </SafeAreaView>
+  );
+}
+
+const typeHints: Record<SetType, string> = {
+  normal: 'Tính vào khối lượng',
+  warmup: 'Không tính vào khối lượng',
+  drop: 'Giảm mức tạ, tập tiếp không nghỉ',
+  failure: 'Tập đến khi không đẩy thêm được',
+};
+
+const markColor = (t: SetType) => ({ normal: colors.text, warmup: colors.yellow, drop: '#7FADFF', failure: colors.red })[t];
+
+function ExerciseBlock({
+  item,
+  focus,
+  onMenu,
+  onRest,
+  onType,
+  onCell,
+  onToggle,
+  onFill,
+}: {
+  item: WorkoutItem;
+  focus: Focus | null;
+  onMenu: () => void;
+  onRest: () => void;
+  onType: (set: SetRow) => void;
+  onCell: (set: SetRow, field: Field) => void;
+  onToggle: (index: number) => void;
+  onFill: (set: SetRow, prev: NonNullable<WorkoutItem['prev'][number]>) => void;
+}) {
+  const cols = columns(item);
+  const marks = setMarks(item.sets.map((s) => s.setType));
+  const type = item.exercise.type;
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingTop: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.exercise, fontSize: 15, fontWeight: '600' }}>{item.exercise.name}</Text>
+          <Pressable onPress={onRest} hitSlop={8} accessibilityRole="button" accessibilityLabel="Đổi thời gian nghỉ">
+            <Text style={[{ color: colors.muted, fontSize: 13 }, num]}>Nghỉ {formatClock(restSecondsFor(item))}</Text>
+          </Pressable>
+        </View>
+        <IconButton label="Tùy chọn bài" glyph="⋮" color={colors.muted} onPress={onMenu} />
+      </View>
+      <View style={grid.row}>
+        <Text style={[grid.head, grid.mark]}>Set</Text>
+        <Text style={[grid.head, grid.prev]}>Lần trước</Text>
+        <Text style={[grid.head, grid.cell]}>{cols[0]?.head ?? ''}</Text>
+        <Text style={[grid.head, grid.cell]}>{cols[1]?.head ?? ''}</Text>
+        <Text style={[grid.head, grid.check]}>Xong</Text>
+      </View>
+      {item.sets.map((set, index) => {
+        const prev = item.prev[index];
+        return (
+          <View key={set.id} style={[grid.row, { borderRadius: 8, backgroundColor: set.completed ? colors.doneRow : 'transparent' }]}>
+            <Pressable style={grid.mark} onPress={() => onType(set)} accessibilityLabel={`Loại set ${setTypes[set.setType]}`}>
+              <Text style={[{ color: markColor(set.setType), fontSize: 17, fontWeight: '700', textAlign: 'center' }, num]}>{marks[index]}</Text>
+            </Pressable>
+            <Pressable style={grid.prev} onPress={() => prev && onFill(set, prev)} disabled={!prev} accessibilityLabel="Điền theo lần trước">
+              <Text style={[{ color: colors.muted, fontSize: 14, textAlign: 'center' }, num]} numberOfLines={1}>
+                {previousLabel(prev, type)}
+              </Text>
+            </Pressable>
+            {cols.map((c, i) =>
+              c ? (
+                <Pressable
+                  key={i}
+                  onPress={() => onCell(set, c.field)}
+                  style={[grid.cell, grid.input, focus?.setId === set.id && focus.field === c.field && { borderColor: colors.accent }]}
+                >
+                  <Text style={[{ color: colors.text, fontSize: 18, fontWeight: '600' }, num]}>
+                    {focus?.setId === set.id && focus.field === c.field
+                      ? c.field === 'clock'
+                        ? focus.text && formatClock(parseClock(focus.text)!)
+                        : focus.text
+                      : cellText(c.field, set, type)}
+                  </Text>
+                </Pressable>
+              ) : (
+                <View key={i} style={grid.cell} />
+              ),
+            )}
+            <Pressable
+              style={grid.check}
+              onPress={() => onToggle(index)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: set.completed }}
+              accessibilityLabel="Đánh dấu hoàn thành set"
+            >
+              <View style={[grid.box, { backgroundColor: set.completed ? colors.green : colors.field }]}>
+                <Text style={{ color: set.completed ? colors.accentText : colors.muted, fontSize: 15, fontWeight: '800' }}>✓</Text>
+              </View>
+            </Pressable>
+          </View>
+        );
+      })}
+      <Button label="Thêm set" style={{ marginTop: 4, minHeight: 44, backgroundColor: colors.surface }} onPress={() => addSet(item)} />
+    </View>
+  );
+}
+
+const grid = {
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingVertical: 2 },
+  head: { color: colors.muted, fontSize: 12, textAlign: 'center' as const },
+  mark: { width: 40 },
+  prev: { flex: 1, minWidth: 0 },
+  cell: { width: 72 },
+  check: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  input: { height: 44, borderRadius: 8, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.field, alignItems: 'center' as const, justifyContent: 'center' as const },
+  box: { width: 28, height: 28, borderRadius: 7, alignItems: 'center' as const, justifyContent: 'center' as const },
+};
+
+function RestBar({ left, total, done, onShift, onSkip }: { left: number; total: number; done: boolean; onShift: (d: number) => void; onSkip: () => void }) {
+  return (
+    <View style={{ backgroundColor: colors.surface }}>
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${Math.min(100, (left / total) * 100)}%`, backgroundColor: '#16294B' }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: done ? colors.green : colors.text, fontSize: 13 }}>{done ? 'Hết giờ nghỉ' : 'Đang nghỉ'}</Text>
+          <Text style={[{ color: colors.text, fontSize: 30, fontWeight: '600', lineHeight: 34 }, num]}>{formatClock(left)}</Text>
+        </View>
+        {!done && (
+          <>
+            <Button label="−15" style={{ minHeight: 44, paddingHorizontal: 12 }} onPress={() => onShift(-15)} />
+            <Button label="+15" style={{ minHeight: 44, paddingHorizontal: 12 }} onPress={() => onShift(15)} />
+            <Button kind="ghost" label="Bỏ qua" style={{ paddingHorizontal: 8 }} onPress={onSkip} />
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Keypad({
+  field,
+  label,
+  sign,
+  nextLabel,
+  onKey,
+  onNext,
+  onHide,
+}: {
+  field: Field;
+  label: string;
+  sign: boolean;
+  nextLabel: string;
+  onKey: (k: Key) => void;
+  onNext: () => void;
+  onHide: () => void;
+}) {
+  const step = { kg: '2,5', km: '0,5', clock: '1:00', reps: '1', sec: '1' }[field];
+  const decimal = field === 'kg' || field === 'km';
+  const left: Key | null = sign ? '±' : field === 'clock' ? '00' : decimal ? ',' : null;
+  const middle: Key | null = sign ? ',' : null;
+  const k = (key: Key, text: string = key, small = false) => ({ key, text, small });
+  const keys = [
+    k('1'), k('2'), k('3'), k('down', '−' + step, true),
+    k('4'), k('5'), k('6'), k('up', '+' + step, true),
+    k('7'), k('8'), k('9'), k('del', 'Xóa', true),
+  ];
+  return (
+    <View style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 8, paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8 }}>
+        <Text style={{ flex: 1, color: colors.muted, fontSize: 13 }} numberOfLines={1}>
+          {label}
+        </Text>
+        <Button kind="ghost" label="Ẩn" onPress={onHide} style={{ minHeight: 44 }} />
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {keys.map((x) => (
+          <KeyButton key={x.key} text={x.text} small={x.small} onPress={() => onKey(x.key)} />
+        ))}
+        <KeyButton text={left ?? ''} small={left === '00'} accent={left === '±'} onPress={() => left && onKey(left)} />
+        <KeyButton text="0" onPress={() => onKey('0')} />
+        <KeyButton text={middle ?? ''} onPress={() => middle && onKey(middle)} />
+        <KeyButton text={nextLabel} primary onPress={onNext} />
+      </View>
+    </View>
+  );
+}
+
+function KeyButton({ text, onPress, small, primary, accent }: { text: string; onPress: () => void; small?: boolean; primary?: boolean; accent?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!text}
+      accessibilityRole="button"
+      accessibilityLabel={text === '±' ? 'Đổi dấu cộng trừ' : text}
+      style={({ pressed }) => ({
+        width: '23.5%',
+        minHeight: 52,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: primary ? colors.accent : small || accent ? colors.raised : text ? colors.field : 'transparent',
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Text style={[{ color: primary ? colors.accentText : accent ? colors.yellow : colors.text, fontSize: primary ? 17 : small ? 15 : 24, fontWeight: '600' }, num]}>
+        {text}
+      </Text>
+    </Pressable>
+  );
+}
+
+function RestPicker({ item, onClose }: { item: WorkoutItem; onClose: () => void }) {
+  const [sec, setSec] = useState(restSecondsFor(item));
+  return (
+    <Sheet visible onClose={onClose} title={`Nghỉ sau mỗi set ${item.exercise.name}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 12 }}>
+        <Button label="−15" onPress={() => setSec((s) => Math.max(0, s - 15))} />
+        <Text style={[{ color: colors.text, fontSize: 30, fontWeight: '600', minWidth: 90, textAlign: 'center' }, num]}>{formatClock(sec)}</Text>
+        <Button label="+15" onPress={() => setSec((s) => s + 15)} />
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center', marginBottom: 8 }}>Chỉ áp dụng cho buổi này.</Text>
+      <Button
+        kind="primary"
+        label="Lưu"
+        onPress={() => {
+          setItemRest(item, sec);
+          onClose();
+        }}
+      />
+    </Sheet>
+  );
+}

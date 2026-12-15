@@ -6,18 +6,17 @@ App Android ghi và theo dõi buổi tập thể hình kiểu Hevy, một ngư�
 
 ## Trạng thái
 
-Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
+Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Giai đoạn 2 (thư viện bài tập, ghi buổi tập, đồng hồ nghỉ, thông báo) đã code xong theo các quyết định ở mục "Quy tắc chi tiết" của đặc tả, nhưng chưa build APK và chưa thử trên máy. Cập nhật mục này khi xong mỗi giai đoạn.
 
-Đã có: 4 tab, schema 7 bảng, 134 bài tập có sẵn (tab Bài tập chỉ mới liệt kê), logo, ảnh nhóm cơ trong `assets/muscles/` (CC BY-SA 4.0, phải ghi nguồn ở màn dùng hình). Ba tab còn lại chỉ có tiêu đề.
+Đã có: 4 tab, schema 7 bảng (migration `0001` thêm cột nghỉ), 134 bài tập có sẵn, logo, ảnh nhóm cơ trong `assets/muscles/` (CC BY-SA 4.0, phải ghi nguồn ở màn dùng hình). Tab Lịch sử và Cài đặt chỉ có tiêu đề.
 
-Các chỗ bỏ ngỏ của giai đoạn 2 đã chốt (2026-12-15), ghi trong `docs/spec.md` ở mục "Quy tắc chi tiết". Bản thiết kế vẽ cả huy hiệu kỷ lục và công cụ tính đĩa nhưng hai phần này làm ở giai đoạn 4. Giai đoạn 2 cần migration: thêm cột mốc hết giờ nghỉ và tổng giây nghỉ vào `workouts`, thời gian nghỉ riêng vào `workout_exercises`.
+Cấu trúc: logic thuần trong `src/workout/*.ts` có test bên cạnh (`*.test.ts`, chạy bằng `node --test`, import kèm đuôi `.ts`); `store.ts` là lớp SQLite, `notify.ts` là thông báo. Màn hình trong `src/app/`, các tab trong `src/app/(tabs)/`. Bản thiết kế màn hình: link trong bộ nhớ tự động "Thiết kế giao diện". Huy hiệu kỷ lục và công cụ tính đĩa trong bản thiết kế thuộc giai đoạn 4.
 
-Việc đang chờ trước khi code giai đoạn 2:
-- Bản thiết kế màn hình chờ người dùng duyệt (link trong bộ nhớ tự động "Thiết kế giao diện").
+Lệch so với bản thiết kế (có ghi `shortcut:` trong code): sắp xếp bài bằng nút lên/xuống thay vì kéo thả; thông báo thường trực ghi giờ bắt đầu và giờ hết nghỉ thay vì đồng hồ đếm giây; font hệ thống thay vì Barlow Semi Condensed và Be Vietnam Pro.
 
 Phát hành và kiểm tra:
 - Đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 45 phút, giới hạn job 90 phút). Đẩy `main` thì không build.
-- Trước khi commit: `npm run check`. Lệnh này và expo-doctor không bắt được lỗi crash lúc mở app (đã xảy ra với `v0.1.0`), nên phải mở app thật mới coi là xong.
+- Trước khi commit: `npm run check` (kiểm tra kiểu, dữ liệu bài tập và test). Lệnh này và expo-doctor không bắt được lỗi crash lúc mở app (đã xảy ra với `v0.1.0`), nên phải mở app thật mới coi là xong.
 - Build release trên Windows lỗi vì đường dẫn dài quá 260 ký tự, kể cả ở thư mục ngắn; build APK qua GitHub Actions. Máy ảo `Pixel_8` dùng để thử APK tải từ Releases.
 - Bản sao khóa ký trên máy này: `D:\dev\lite-keys` (ngoài repo).
 

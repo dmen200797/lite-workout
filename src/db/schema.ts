@@ -51,6 +51,9 @@ export const workouts = sqliteTable('workouts', {
   notes: text('notes'),
   routineId: text('routine_id').references(() => routines.id),
   status: text('status').$type<'active' | 'done'>().notNull(),
+  // Đồng hồ nghỉ đang chạy (mỗi lúc một cái); null là không nghỉ.
+  restEndsAt: integer('rest_ends_at'),
+  restTotalSec: integer('rest_total_sec'),
 });
 
 export const workoutExercises = sqliteTable('workout_exercises', {
@@ -59,6 +62,7 @@ export const workoutExercises = sqliteTable('workout_exercises', {
   exerciseId: text('exercise_id').notNull().references(() => exercises.id),
   position: integer('position').notNull(),
   notes: text('notes'),
+  restSeconds: integer('rest_seconds'), // null = theo routine, bài tập, rồi Cài đặt
 });
 
 export const sets = sqliteTable('sets', {

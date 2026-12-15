@@ -90,14 +90,14 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Đánh dấu xong khi ô còn trống: điền theo "Lần trước" nếu có; nếu không thì không cho đánh dấu và đưa con trỏ tới ô trống. Bài trọng lượng cơ thể được để trống kg.
 - Loại set: chạm ký hiệu set mở bảng chọn loại (có nút xóa set). Set khởi động ghi K và không được đánh số.
 - Bài trọng lượng cơ thể: cột "+kg", bàn phím có thêm phím ± để nhập tạ trừ (máy hỗ trợ).
-- Bài thời gian nhập giây. Cardio nhập thời gian dạng phút:giây và quãng đường km (1 chữ số thập phân); vẫn lưu giây và mét.
+- Bài thời gian nhập giây. Cardio nhập thời gian dạng phút:giây (bắt buộc) và quãng đường km (1 chữ số thập phân, để trống được cho bài không có quãng đường); vẫn lưu giây và mét.
 - Thời gian nghỉ ưu tiên: riêng trong buổi, rồi routine, rồi bài tập, rồi mặc định Cài đặt (90 giây). Sửa trong buổi chỉ áp dụng cho buổi đó.
 - Đồng hồ nghỉ:
   - Đánh dấu xong set thì chạy đồng hồ theo bài đó, thay đồng hồ đang chạy (nếu có).
   - Bỏ đánh dấu set không ảnh hưởng đồng hồ đang chạy. Sửa kg hoặc số lần của set đã xong thì set vẫn xong, không chạy lại đồng hồ. Đánh dấu xong lại thì chạy lại từ đầu.
   - Hết giờ khi đang mở app: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
   - Hết giờ khi app ở nền hoặc tắt màn hình: thông báo hẹn sẵn, rung kèm âm báo mặc định.
-- Thông báo thường trực: tên buổi, thời gian tập, thời gian nghỉ còn lại, nút "Mở buổi tập". Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
+- Thông báo thường trực: tên buổi, giờ bắt đầu và giờ hết nghỉ (chưa đếm từng giây vì expo-notifications chưa hỗ trợ; muốn đếm cần module native riêng); chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
 - Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ".
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
 - Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm). Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
