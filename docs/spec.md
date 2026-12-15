@@ -102,6 +102,16 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
 - Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm). Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
 
+**Routine và lịch sử: quy tắc chi tiết (chốt 2026-12-15)**
+
+- Routine chỉ lưu bài, thứ tự, số set dự kiến (mặc định 3) và thời gian nghỉ riêng; không có reps hay kg mục tiêu. Đổi thứ tự bài và thứ tự routine bằng nút lên/xuống.
+- Bắt đầu từ routine: mỗi bài tạo đủ số set dự kiến; kg và số lần điền sẵn theo set tương ứng của lần tập routine gần nhất, set chưa tích xong. Lần trước không có set tương ứng thì để trống.
+- Kết thúc buổi từ routine mà buổi lệch khỏi routine (thêm, bớt, đổi thứ tự bài, hoặc số set đã xong khác số set dự kiến) thì hỏi "Cập nhật routine?" như Hevy. Cập nhật: số set dự kiến theo số set đã xong, bài không có set nào xong bị bỏ, bài mới để trống thời gian nghỉ. Thời gian nghỉ sửa trong buổi không tính là lệch. Routine đã xóa thì không hỏi.
+- "Lưu thành routine mới" ở màn kết thúc buổi và màn chi tiết buổi. Buổi trống được gắn vào routine mới để lần đầu tập routine có cột "Lần trước".
+- Sửa buổi đã lưu dùng lại màn đang tập, không đồng hồ và không thông báo; giờ bắt đầu và kết thúc giữ nguyên. Sửa buổi cũ không hỏi cập nhật routine.
+- Xóa routine và xóa buổi là xóa mềm, có hỏi xác nhận. Buổi cũ giữ liên kết tới routine đã xóa.
+- Lịch tháng đánh dấu ngày bắt đầu buổi (buổi qua nửa đêm tính ngày bắt đầu).
+
 **Thư viện bài tập: quy tắc chi tiết (chốt 2026-12-15)**
 
 - Lọc nhóm cơ và dụng cụ, mỗi bộ lọc chọn một giá trị, có "Tất cả". Tìm tên không phân biệt hoa thường, khớp một phần. Bài đã ẩn nằm trong mục "Đã ẩn" cuối danh sách để bật lại.

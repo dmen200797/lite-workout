@@ -1,16 +1,17 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button, colors, IconButton, Row, Screen } from '../ui';
 import { confirmRemove } from '../workout/confirm';
-import { activeWorkout, exerciseTitle, moveItem, useQuery, workoutItems } from '../workout/store';
+import { exerciseTitle, getWorkout, moveItem, useQuery, workoutItems } from '../workout/store';
 
 // shortcut: đổi thứ tự bằng nút lên/xuống thay vì kéo thả như bản thiết kế, vì kéo thả cần thêm thư viện cử chỉ.
 export default function Reorder() {
+  const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
   const items = useQuery(() => {
-    const w = activeWorkout();
+    const w = getWorkout(workoutId);
     return w ? workoutItems(w) : [];
-  });
+  }, [workoutId]);
 
   return (
     <Screen back title="Sắp xếp bài" right={<Button kind="ghost" label="Xong" onPress={() => router.back()} />}>

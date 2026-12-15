@@ -1,19 +1,21 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Screen } from '../ui';
 import { ExerciseList } from '../workout/ExerciseList';
-import { activeWorkout, addExercises } from '../workout/store';
+import { addExercises, addRoutineExercises, getWorkout } from '../workout/store';
 
-// Chọn nhiều bài rồi thêm vào buổi đang tập (Q18).
+// Chọn nhiều bài rồi thêm vào buổi tập (Q18) hoặc vào routine.
 export default function AddExercise() {
+  const { workoutId, routineId } = useLocalSearchParams<{ workoutId?: string; routineId?: string }>();
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const add = () => {
-    const workout = activeWorkout();
+    const workout = workoutId ? getWorkout(workoutId) : undefined;
     if (workout) addExercises(workout, selected);
+    if (routineId) addRoutineExercises(routineId, selected);
     router.back();
   };
 

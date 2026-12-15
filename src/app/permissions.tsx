@@ -5,11 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, colors, styles } from '../ui';
 import { notificationsGranted, requestNotifications } from '../workout/notify';
-import { setSetting, startWorkout } from '../workout/store';
+import { setSetting, startRoutine, startWorkout } from '../workout/store';
 
 // Xin quyền lần đầu bắt đầu buổi tập (Q20). Quyền báo thức chính xác đã khai báo sẵn trong APK nên không có bước riêng.
 export default function Permissions() {
-  const { start } = useLocalSearchParams<{ start?: string }>();
+  // start: bắt đầu buổi sau khi xin quyền; routineId: bắt đầu từ routine này.
+  const { start, routineId } = useLocalSearchParams<{ start?: string; routineId?: string }>();
   const [granted, setGranted] = useState(false);
 
   useFocusEffect(
@@ -24,7 +25,8 @@ export default function Permissions() {
   const done = () => {
     setSetting('permissionsAsked', '1');
     if (start) {
-      startWorkout();
+      if (routineId) startRoutine(routineId);
+      else startWorkout();
       router.replace('/workout');
     } else router.back();
   };

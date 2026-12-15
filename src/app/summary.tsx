@@ -6,10 +6,22 @@ import { Button, colors, num, Screen, styles } from '../ui';
 import { formatClock } from '../workout/input';
 import { confirmCancel } from '../workout/confirm';
 import { clearWorkoutNotifications } from '../workout/notify';
-import { activeWorkout, finishWorkout, updateWorkout, useQuery, type Workout, workoutItems } from '../workout/store';
+import { finishPlan } from '../workout/sets';
+import {
+  activeWorkout,
+  finishWorkout,
+  getRoutine,
+  replaceRoutineItems,
+  routineUpdateFor,
+  saveAsRoutine,
+  updateWorkout,
+  useQuery,
+  type Workout,
+  workoutItems,
+} from '../workout/store';
 import { workoutTotals } from '../workout/volume';
 
-// Kết thúc buổi. Giai đoạn 2 chưa có kỷ lục và "Lưu thành routine mới".
+// Kết thúc buổi. Kỷ lục ở giai đoạn 4.
 export default function Summary() {
   const workout = useQuery(activeWorkout);
   if (!workout) return null;
@@ -22,12 +34,25 @@ function SummaryOf({ workout }: { workout: Workout }) {
   const totals = workoutTotals(items);
   const home = () => router.dismissTo('/');
 
-  const save = () => {
-    if (!finishWorkout(workout, items)) {
-      return Alert.alert('Chưa có set nào xong', 'Đánh dấu xong ít nhất một set để lưu, hoặc hủy buổi tập.');
-    }
+  const commit = (after?: () => void) => {
+    after?.();
+    finishWorkout(workout, items);
     clearWorkoutNotifications();
     home();
+  };
+
+  // Buổi từ routine mà lệch khỏi routine thì hỏi cập nhật routine như Hevy (hỏi trước khi lưu, vì lưu xong màn này đóng).
+  const save = (asRoutine = false) => {
+    if (!finishPlan(items.flatMap((i) => i.sets)).canSave) {
+      return Alert.alert('Chưa có set nào xong', 'Đánh dấu xong ít nhất một set để lưu, hoặc hủy buổi tập.');
+    }
+    if (asRoutine) return commit(() => saveAsRoutine(workout, items));
+    const update = routineUpdateFor(workout, items);
+    if (!update) return commit();
+    Alert.alert(`Cập nhật routine «${getRoutine(workout.routineId!)!.name}»?`, 'Buổi này khác routine về bài hoặc số set. Cập nhật để lần sau bắt đầu theo buổi này.', [
+      { text: 'Giữ nguyên', onPress: () => commit() },
+      { text: 'Cập nhật', onPress: () => commit(() => replaceRoutineItems(workout.routineId!, update)) },
+    ]);
   };
 
   return (
@@ -47,7 +72,8 @@ function SummaryOf({ workout }: { workout: Workout }) {
           multiline
           style={[styles.input, { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }]}
         />
-        <Button kind="primary" label="Lưu buổi tập" onPress={save} style={{ marginTop: 32 }} />
+        <Button kind="primary" label="Lưu buổi tập" onPress={() => save()} style={{ marginTop: 32 }} />
+        <Button label="Lưu thành routine mới" onPress={() => save(true)} style={{ marginTop: 8 }} />
         <Button kind="danger" label="Hủy buổi tập" onPress={() => confirmCancel(workout, home)} style={{ marginTop: 8 }} />
       </ScrollView>
     </Screen>

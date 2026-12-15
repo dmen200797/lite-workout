@@ -1,6 +1,6 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
+import { Alert, AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
@@ -8,6 +8,7 @@ import { Button, colors, IconButton, num, Sheet, styles } from '../ui';
 import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, pressKey } from '../workout/input';
 import { confirmRemove } from '../workout/confirm';
 import { notificationsGranted, syncWorkoutNotifications } from '../workout/notify';
+import { workoutDate } from '../workout/history';
 import { previousLabel } from '../workout/previous';
 import { noRest, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
@@ -16,6 +17,8 @@ import {
   addSet,
   exerciseTitle,
   deleteSet,
+  finishEdit,
+  getWorkout,
   restSecondsFor,
   type SetRow,
   setItemRest,
@@ -63,8 +66,10 @@ function useNow(ms: number) {
   return now;
 }
 
+// Không có id: buổi đang tập. Có id: sửa buổi đã lưu, không đồng hồ và không thông báo.
 export default function WorkoutScreen() {
-  const workout = useQuery(activeWorkout);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const workout = useQuery(() => (id ? getWorkout(id) : activeWorkout()), [id]);
   if (!workout) return <NoWorkout />;
   return <ActiveWorkout workout={workout} />;
 }
@@ -85,20 +90,22 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const [menuFor, setMenuFor] = useState<WorkoutItem | null>(null);
   const [restFor, setRestFor] = useState<WorkoutItem | null>(null);
   const [granted, setGranted] = useState(true);
+  const editing = workout.status === 'done';
 
   // Thông báo thường trực: đặt lại khi mở buổi tập (kể cả sau khi máy khởi động lại).
   useEffect(() => {
-    syncWorkoutNotifications(workout);
+    if (!editing) syncWorkoutNotifications(workout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workout.id]);
 
   useFocusEffect(
     useCallback(() => {
+      if (editing) return;
       const check = () => notificationsGranted().then(setGranted);
       check();
       const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
       return () => sub.remove();
-    }, []),
+    }, [editing]),
   );
 
   // Hết giờ nghỉ khi đang mở app: rung và báo trên thanh nghỉ 3 giây (Q21).
@@ -117,6 +124,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const elapsed = formatClock(Math.floor((now - workout.startedAt) / 1000));
 
   const restChanged = () => {
+    if (editing) return;
     const w = activeWorkout();
     if (w) syncWorkoutNotifications(w);
   };
@@ -181,11 +189,23 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
             {workout.name}
           </Text>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Text style={[{ color: colors.muted, fontSize: 16, fontWeight: '600' }, num]}>{elapsed}</Text>
+            <Text style={[{ color: colors.muted, fontSize: editing ? 13 : 16, fontWeight: '600' }, num]}>{editing ? workoutDate(workout.startedAt) : elapsed}</Text>
             <Text style={[{ color: colors.muted, fontSize: 13, alignSelf: 'center' }, num]}>{Math.round(totals.volume).toLocaleString('vi-VN')} kg</Text>
           </View>
         </View>
-        <Button kind="primary" label="Kết thúc" style={{ minHeight: 44 }} onPress={() => router.push('/summary')} />
+        {editing ? (
+          <Button
+            kind="primary"
+            label="Xong"
+            style={{ minHeight: 44 }}
+            onPress={() => {
+              if (!finishEdit(items)) return Alert.alert('Chưa có set nào xong', 'Đánh dấu xong ít nhất một set, hoặc xóa buổi ở màn chi tiết.');
+              router.back();
+            }}
+          />
+        ) : (
+          <Button kind="primary" label="Kết thúc" style={{ minHeight: 44 }} onPress={() => router.push('/summary')} />
+        )}
       </View>
 
       {!granted && (
@@ -227,6 +247,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
           <ExerciseBlock
             key={item.id}
             item={item}
+            showRest={!editing}
             focus={focus}
             onMenu={() => setMenuFor(item)}
             onRest={() => setRestFor(item)}
@@ -244,7 +265,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
             }}
           />
         ))}
-        <Button label="Thêm bài tập" onPress={() => router.push('/add-exercise')} />
+        <Button label="Thêm bài tập" onPress={() => router.push({ pathname: '/add-exercise', params: { workoutId: workout.id } })} />
       </ScrollView>
 
       {focus && focusedItem && (
@@ -289,20 +310,22 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
       </Sheet>
 
       <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? exerciseTitle(menuFor.exercise) : undefined}>
-        <Button
-          kind="ghost"
-          label="Thời gian nghỉ"
-          onPress={() => {
-            setRestFor(menuFor);
-            setMenuFor(null);
-          }}
-        />
+        {!editing && (
+          <Button
+            kind="ghost"
+            label="Thời gian nghỉ"
+            onPress={() => {
+              setRestFor(menuFor);
+              setMenuFor(null);
+            }}
+          />
+        )}
         <Button
           kind="ghost"
           label="Sắp xếp bài"
           onPress={() => {
             setMenuFor(null);
-            router.push('/reorder');
+            router.push({ pathname: '/reorder', params: { workoutId: workout.id } });
           }}
         />
         <Button
@@ -332,6 +355,7 @@ const markColor = (t: SetType) => ({ normal: colors.text, warmup: colors.yellow,
 
 function ExerciseBlock({
   item,
+  showRest,
   focus,
   onMenu,
   onRest,
@@ -341,6 +365,7 @@ function ExerciseBlock({
   onFill,
 }: {
   item: WorkoutItem;
+  showRest: boolean;
   focus: Focus | null;
   onMenu: () => void;
   onRest: () => void;
@@ -357,9 +382,11 @@ function ExerciseBlock({
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingTop: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.exercise, fontSize: 15, fontWeight: '600' }}>{exerciseTitle(item.exercise)}</Text>
-          <Pressable onPress={onRest} hitSlop={8} accessibilityRole="button" accessibilityLabel="Đổi thời gian nghỉ">
-            <Text style={[{ color: colors.muted, fontSize: 13 }, num]}>Nghỉ {formatClock(restSecondsFor(item))}</Text>
-          </Pressable>
+          {showRest && (
+            <Pressable onPress={onRest} hitSlop={8} accessibilityRole="button" accessibilityLabel="Đổi thời gian nghỉ">
+              <Text style={[{ color: colors.muted, fontSize: 13 }, num]}>Nghỉ {formatClock(restSecondsFor(item))}</Text>
+            </Pressable>
+          )}
         </View>
         <IconButton label="Tùy chọn bài" glyph="⋮" color={colors.muted} onPress={onMenu} />
       </View>
