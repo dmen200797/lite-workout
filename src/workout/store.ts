@@ -269,4 +269,5 @@ export function deleteExercise(id: string) {
 }
 
 // Tên hiển thị kèm dụng cụ, vì cùng động tác khác dụng cụ là hai bài riêng.
-export const exerciseTitle = (e: Pick<Exercise, 'name' | 'equipment'>) => `${e.name} (${equipment[e.equipment]})`;
+export const exerciseTitle = (e: Pick<Exercise, 'name' | 'equipment'>) =>
+  e.equipment === 'none' ? e.name : `${e.name} (${equipment[e.equipment]})`;
