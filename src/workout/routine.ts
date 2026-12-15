@@ -5,18 +5,18 @@ import type { PrevSet } from './previous.ts';
 export type RoutineItem = { exerciseId: string; targetSets: number; restSeconds: number | null };
 
 // Routine mới theo buổi vừa xong, hoặc null nếu buổi không lệch khỏi routine.
-// Số set lấy theo set đã xong; bài không có set nào xong bị bỏ. Thời gian nghỉ sửa trong buổi không tính.
-export function routineUpdate(routine: RoutineItem[], done: { exerciseId: string; doneSets: number }[]): RoutineItem[] | null {
-  const unused = [...routine];
-  const next = done
-    .filter((d) => d.doneSets > 0)
-    .map((d) => {
-      // Bài lặp lại trong routine thì khớp lần lượt theo thứ tự.
-      const i = unused.findIndex((r) => r.exerciseId === d.exerciseId);
-      const restSeconds = i >= 0 ? unused.splice(i, 1)[0].restSeconds : null;
-      return { exerciseId: d.exerciseId, targetSets: d.doneSets, restSeconds };
-    });
-  const same = next.length === routine.length && next.every((n, i) => n.exerciseId === routine[i].exerciseId && n.targetSets === routine[i].targetSets);
+// sets là số dòng set của bài trong buổi, kể cả set chưa tích: bỏ qua bài hay set không tính là lệch.
+// Lệch khi thêm, bớt bài hoặc số dòng set khác số set dự kiến; đổi thứ tự bài và thời gian nghỉ sửa trong buổi không tính.
+// Cập nhật giữ thứ tự routine, bài mới thêm vào cuối với thời gian nghỉ để trống.
+export function routineUpdate(routine: RoutineItem[], session: { exerciseId: string; sets: number }[]): RoutineItem[] | null {
+  const unused = session.filter((d) => d.sets > 0);
+  const kept = routine.flatMap((r) => {
+    // Bài lặp lại trong routine thì khớp lần lượt theo thứ tự.
+    const i = unused.findIndex((d) => d.exerciseId === r.exerciseId);
+    return i >= 0 ? [{ ...r, targetSets: unused.splice(i, 1)[0].sets }] : [];
+  });
+  const next = [...kept, ...unused.map((d) => ({ exerciseId: d.exerciseId, targetSets: d.sets, restSeconds: null }))];
+  const same = !unused.length && kept.length === routine.length && kept.every((k, i) => k.targetSets === routine[i].targetSets);
   return same ? null : next;
 }
 

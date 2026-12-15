@@ -426,12 +426,13 @@ export function replaceRoutineItems(routineId: string, items: RoutineItem[]) {
   });
 }
 
-const doneCounts = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.exercise.id, doneSets: i.sets.filter((s) => s.completed).length }));
+// Đếm mọi dòng set, kể cả set chưa tích: bỏ qua bài hay set không tính là lệch khỏi routine.
+const setCounts = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.exercise.id, sets: i.sets.length }));
 
 // Routine mới nếu buổi lệch khỏi routine gốc (routine còn tồn tại), không thì null.
 export function routineUpdateFor(workout: Workout, items: WorkoutItem[]): RoutineItem[] | null {
   if (!workout.routineId || !getRoutine(workout.routineId)) return null;
-  return routineUpdate(routineRows(workout.routineId).map(toItem), doneCounts(items));
+  return routineUpdate(routineRows(workout.routineId).map(toItem), setCounts(items));
 }
 
 // "Lưu thành routine mới": các bài có set xong, thời gian nghỉ như trong buổi. Buổi trống được gắn vào routine mới

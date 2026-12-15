@@ -9,41 +9,51 @@ const bench = { exerciseId: 'bench', targetSets: 4, restSeconds: 120 };
 const dip = { exerciseId: 'dip', targetSets: 3, restSeconds: null };
 const routine = [bench, dip];
 
-test('buổi đúng như routine thì không hỏi cập nhật', () => {
-  assert.equal(routineUpdate(routine, [{ exerciseId: 'bench', doneSets: 4 }, { exerciseId: 'dip', doneSets: 3 }]), null);
+test('buổi giống routine thì không hỏi cập nhật', () => {
+  assert.equal(routineUpdate(routine, [{ exerciseId: 'bench', sets: 4 }, { exerciseId: 'dip', sets: 3 }]), null);
 });
 
-test('số set đã xong khác số set dự kiến thì cập nhật theo số set đã xong, giữ thời gian nghỉ', () => {
-  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'bench', doneSets: 5 }, { exerciseId: 'dip', doneSets: 3 }]), [
+test('thêm hoặc xóa dòng set thì cập nhật số set dự kiến theo số dòng set, giữ thời gian nghỉ', () => {
+  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'bench', sets: 5 }, { exerciseId: 'dip', sets: 2 }]), [
+    { exerciseId: 'bench', targetSets: 5, restSeconds: 120 },
+    { exerciseId: 'dip', targetSets: 2, restSeconds: null },
+  ]);
+});
+
+test('bài thêm trong buổi vào cuối routine, thời gian nghỉ để trống', () => {
+  assert.deepEqual(
+    routineUpdate(routine, [
+      { exerciseId: 'bench', sets: 4 },
+      { exerciseId: 'plank', sets: 2 },
+      { exerciseId: 'dip', sets: 3 },
+    ]),
+    [bench, dip, { exerciseId: 'plank', targetSets: 2, restSeconds: null }],
+  );
+});
+
+test('xóa bài khỏi buổi thì bỏ bài đó khỏi routine', () => {
+  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'bench', sets: 4 }]), [bench]);
+});
+
+test('thay một bài bằng bài khác cùng số set vẫn là lệch', () => {
+  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'bench', sets: 4 }, { exerciseId: 'plank', sets: 3 }]), [
+    bench,
+    { exerciseId: 'plank', targetSets: 3, restSeconds: null },
+  ]);
+});
+
+test('đổi thứ tự bài không tính là lệch; cập nhật vì lý do khác vẫn giữ thứ tự routine', () => {
+  assert.equal(routineUpdate(routine, [{ exerciseId: 'dip', sets: 3 }, { exerciseId: 'bench', sets: 4 }]), null);
+  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'dip', sets: 3 }, { exerciseId: 'bench', sets: 5 }]), [
     { exerciseId: 'bench', targetSets: 5, restSeconds: 120 },
     dip,
   ]);
 });
 
-test('bài thêm trong buổi vào routine với thời gian nghỉ để trống', () => {
-  assert.deepEqual(
-    routineUpdate(routine, [
-      { exerciseId: 'bench', doneSets: 4 },
-      { exerciseId: 'plank', doneSets: 2 },
-      { exerciseId: 'dip', doneSets: 3 },
-    ]),
-    [bench, { exerciseId: 'plank', targetSets: 2, restSeconds: null }, dip],
-  );
-});
-
-test('bài bị bỏ hoặc không có set nào xong thì bỏ khỏi routine', () => {
-  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'bench', doneSets: 4 }]), [bench]);
-  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'bench', doneSets: 4 }, { exerciseId: 'dip', doneSets: 0 }]), [bench]);
-});
-
-test('đổi thứ tự bài là lệch khỏi routine', () => {
-  assert.deepEqual(routineUpdate(routine, [{ exerciseId: 'dip', doneSets: 3 }, { exerciseId: 'bench', doneSets: 4 }]), [dip, bench]);
-});
-
-test('một bài xuất hiện hai lần trong routine giữ thời gian nghỉ của từng lần theo thứ tự', () => {
+test('một bài xuất hiện hai lần trong routine khớp lần lượt theo thứ tự, giữ thời gian nghỉ của từng lần', () => {
   const twice = [bench, dip, { exerciseId: 'bench', targetSets: 2, restSeconds: 60 }];
-  assert.equal(routineUpdate(twice, [{ exerciseId: 'bench', doneSets: 4 }, { exerciseId: 'dip', doneSets: 3 }, { exerciseId: 'bench', doneSets: 2 }]), null);
-  assert.deepEqual(routineUpdate(twice, [{ exerciseId: 'bench', doneSets: 4 }, { exerciseId: 'bench', doneSets: 3 }]), [
+  assert.equal(routineUpdate(twice, [{ exerciseId: 'bench', sets: 4 }, { exerciseId: 'dip', sets: 3 }, { exerciseId: 'bench', sets: 2 }]), null);
+  assert.deepEqual(routineUpdate(twice, [{ exerciseId: 'bench', sets: 4 }, { exerciseId: 'bench', sets: 3 }]), [
     bench,
     { exerciseId: 'bench', targetSets: 3, restSeconds: 60 },
   ]);
