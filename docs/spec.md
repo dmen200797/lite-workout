@@ -34,8 +34,8 @@ Mọi bảng dùng ID dạng UUID, có createdAt, updatedAt và xóa mềm delet
 | exercises | tên, nhóm cơ chính, nhóm cơ phụ, dụng cụ, loại bài, số quả tạ (1 hoặc 2, cho dumbbell/kettlebell), thời gian nghỉ mặc định, nguồn, mã nguồn ngoài | nguồn = có sẵn, người dùng thêm, hoặc nhập từ bộ dữ liệu mở |
 | routines | tên, ghi chú, thứ tự | mẫu buổi tập |
 | routine\_exercises | routine, bài tập, thứ tự, số set dự kiến, thời gian nghỉ riêng |  |
-| workouts | tên, giờ bắt đầu, giờ kết thúc, ghi chú, routine gốc, trạng thái (đang tập / đã xong) | buổi đang tập được lưu ngay từ đầu |
-| workout\_exercises | buổi tập, bài tập, thứ tự, ghi chú |  |
+| workouts | tên, giờ bắt đầu, giờ kết thúc, ghi chú, routine gốc, trạng thái (đang tập / đã xong), mốc hết giờ nghỉ, tổng giây nghỉ | buổi đang tập được lưu ngay từ đầu; mỗi lúc chỉ một đồng hồ nghỉ |
+| workout\_exercises | buổi tập, bài tập, thứ tự, ghi chú, thời gian nghỉ riêng | nghỉ riêng chỉ áp dụng cho buổi đó |
 | sets | bài trong buổi, thứ tự, loại set, kg, số lần, thời gian (giây), quãng đường (m), đã hoàn thành |  |
 | settings | khóa, giá trị | khối lượng đòn barbell, thời gian nghỉ mặc định, lần sao lưu gần nhất |
 
@@ -80,6 +80,34 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Khi đang tập có thông báo thường trực trên thanh trạng thái; hết giờ nghỉ thì rung và hiện thông báo kể cả khi màn hình tắt.
 - Mở lại app thì quay về đúng buổi tập đang dở.
 
+**Quy tắc chi tiết khi ghi buổi tập (chốt 2026-12-15)**
+
+- Mỗi lúc chỉ một buổi đang tập. Bấm bắt đầu khi đã có buổi dở thì hỏi: "Tiếp tục buổi đang dở" hoặc "Hủy buổi cũ và bắt đầu mới".
+- Buổi trống (không theo routine) có tên mặc định "Buổi tập dd/mm", sửa được ở màn tóm tắt. Buổi từ routine lấy tên routine.
+- Thêm bài: chọn nhiều bài một lúc. Mỗi bài tạo sẵn số set bằng lần tập gần nhất của bài đó; chưa tập lần nào thì 1 set.
+- "Thêm set" chép kg và số lần của set ngay trên.
+- Cột "Lần trước": lấy từ buổi đã kết thúc gần nhất có bài này. Buổi từ routine chỉ xét các buổi của cùng routine; buổi trống xét mọi buổi. Set thứ n khớp set đã xong thứ n của lần đó, tính cả set khởi động; không có thì hiện "–".
+- Đánh dấu xong khi ô còn trống: điền theo "Lần trước" nếu có; nếu không thì không cho đánh dấu và đưa con trỏ tới ô trống. Bài trọng lượng cơ thể được để trống kg.
+- Loại set: chạm ký hiệu set mở bảng chọn loại (có nút xóa set). Set khởi động ghi K và không được đánh số.
+- Bài trọng lượng cơ thể: cột "+kg", bàn phím có thêm phím ± để nhập tạ trừ (máy hỗ trợ).
+- Bài thời gian nhập giây. Cardio nhập thời gian dạng phút:giây và quãng đường km (1 chữ số thập phân); vẫn lưu giây và mét.
+- Thời gian nghỉ ưu tiên: riêng trong buổi, rồi routine, rồi bài tập, rồi mặc định Cài đặt (90 giây). Sửa trong buổi chỉ áp dụng cho buổi đó.
+- Đồng hồ nghỉ:
+  - Đánh dấu xong set thì chạy đồng hồ theo bài đó, thay đồng hồ đang chạy (nếu có).
+  - Bỏ đánh dấu set không ảnh hưởng đồng hồ đang chạy. Sửa kg hoặc số lần của set đã xong thì set vẫn xong, không chạy lại đồng hồ. Đánh dấu xong lại thì chạy lại từ đầu.
+  - Hết giờ khi đang mở app: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
+  - Hết giờ khi app ở nền hoặc tắt màn hình: thông báo hẹn sẵn, rung kèm âm báo mặc định.
+- Thông báo thường trực: tên buổi, thời gian tập, thời gian nghỉ còn lại, nút "Mở buổi tập". Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
+- Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ".
+- Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
+- Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm). Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
+
+**Thư viện bài tập: quy tắc chi tiết (chốt 2026-12-15)**
+
+- Lọc nhóm cơ và dụng cụ, mỗi bộ lọc chọn một giá trị, có "Tất cả". Tìm tên không phân biệt hoa thường, khớp một phần. Bài đã ẩn nằm trong mục "Đã ẩn" cuối danh sách để bật lại.
+- Bài tự tạo đã có set thì khóa loại bài và số quả tạ (đổi sẽ làm sai khối lượng cũ); các trường khác sửa tự do. Xóa bài tự tạo là xóa mềm: biến khỏi thư viện, lịch sử vẫn hiện tên.
+- Bài có sẵn chỉ ẩn được, không xóa.
+
 **3. Routine**
 
 - Tạo, sửa, nhân bản, xóa routine; mỗi bài có số set dự kiến và thời gian nghỉ riêng.
@@ -115,7 +143,7 @@ App sao lưu toàn bộ dữ liệu vào thư mục ẩn appDataFolder trên Goo
 Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh dùng thử trên máy.
 
 1. Nền móng: tạo repo, dựng Expo + SQLite + Drizzle, schema và dữ liệu bài tập có sẵn, GitHub Actions build APK ký sẵn.
-2. Thư viện bài tập và ghi buổi tập, gồm yêu cầu chạy nền, đồng hồ nghỉ, cột "Lần trước".
+2. Thư viện bài tập và ghi buổi tập, gồm yêu cầu chạy nền, đồng hồ nghỉ, cột "Lần trước". Chỉ buổi trống (routine ở giai đoạn 3). Màn chi tiết bài chỉ có danh sách các lần tập. Tóm tắt: tên, thời lượng, tổng khối lượng, số set, ghi chú, lưu hoặc hủy; lưu xong về tab Tập. Huy hiệu kỷ lục, công cụ tính đĩa, kỷ lục và biểu đồ ở màn chi tiết bài để sang giai đoạn 4, dù bản thiết kế đã vẽ.
 3. Routine và lịch sử.
 4. Thống kê, kỷ lục, công cụ tính đĩa.
 5. Sao lưu Google Drive và xuất nhập JSON (cần anh tạo OAuth client theo hướng dẫn).

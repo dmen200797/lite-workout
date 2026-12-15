@@ -10,8 +10,9 @@ Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Tiế
 
 Đã có: 4 tab, schema 7 bảng, 134 bài tập có sẵn (tab Bài tập chỉ mới liệt kê), logo, ảnh nhóm cơ trong `assets/muscles/` (CC BY-SA 4.0, phải ghi nguồn ở màn dùng hình). Ba tab còn lại chỉ có tiêu đề.
 
+Các chỗ bỏ ngỏ của giai đoạn 2 đã chốt (2026-12-15), ghi trong `docs/spec.md` ở mục "Quy tắc chi tiết". Bản thiết kế vẽ cả huy hiệu kỷ lục và công cụ tính đĩa nhưng hai phần này làm ở giai đoạn 4. Giai đoạn 2 cần migration: thêm cột mốc hết giờ nghỉ và tổng giây nghỉ vào `workouts`, thời gian nghỉ riêng vào `workout_exercises`.
+
 Việc đang chờ trước khi code giai đoạn 2:
-- Làm rõ những chỗ đặc tả bỏ ngỏ (ví dụ sửa set đã hoàn thành thì đồng hồ nghỉ và kỷ lục xử lý ra sao), chốt xong ghi vào `docs/spec.md`.
 - Bản thiết kế màn hình chờ người dùng duyệt (link trong bộ nhớ tự động "Thiết kế giao diện").
 
 Phát hành và kiểm tra:
