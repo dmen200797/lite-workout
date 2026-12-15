@@ -6,11 +6,19 @@ App Android ghi và theo dõi buổi tập thể hình kiểu Hevy, một ngư�
 
 ## Trạng thái
 
-Giai đoạn 1: APK `v0.1.0` crash khi mở (thiếu `expo-symbols`); `v0.1.2` sửa lỗi này, chưa kiểm tra trên máy. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
+Giai đoạn 1 đã nghiệm thu trên điện thoại với APK `v0.1.3`. Tiếp theo là giai đoạn 2 trong mục "Thứ tự triển khai" của đặc tả. Cập nhật mục này khi xong mỗi giai đoạn.
 
-- Phát hành: đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 45 phút, giới hạn job 90 phút).
-- Kiểm tra trước khi commit: `npm run check`.
-- Build release trên Windows lỗi vì đường dẫn dài quá 260 ký tự; build APK qua GitHub Actions.
+Đã có: 4 tab, schema 7 bảng, 134 bài tập có sẵn (tab Bài tập chỉ mới liệt kê), logo, ảnh nhóm cơ trong `assets/muscles/` (CC BY-SA 4.0, phải ghi nguồn ở màn dùng hình). Ba tab còn lại chỉ có tiêu đề.
+
+Việc đang chờ trước khi code giai đoạn 2:
+- Làm rõ những chỗ đặc tả bỏ ngỏ (ví dụ sửa set đã hoàn thành thì đồng hồ nghỉ và kỷ lục xử lý ra sao), chốt xong ghi vào `docs/spec.md`.
+- Bản thiết kế màn hình chờ người dùng duyệt (link trong bộ nhớ tự động "Thiết kế giao diện").
+
+Phát hành và kiểm tra:
+- Đẩy tag `v*`, GitHub Actions build APK ký sẵn (khoảng 45 phút, giới hạn job 90 phút). Đẩy `main` thì không build.
+- Trước khi commit: `npm run check`. Lệnh này và expo-doctor không bắt được lỗi crash lúc mở app (đã xảy ra với `v0.1.0`), nên phải mở app thật mới coi là xong.
+- Build release trên Windows lỗi vì đường dẫn dài quá 260 ký tự, kể cả ở thư mục ngắn; build APK qua GitHub Actions. Máy ảo `Pixel_8` dùng để thử APK tải từ Releases.
+- Bản sao khóa ký trên máy này: `D:\dev\lite-keys` (ngoài repo).
 
 ## Quyết định đã chốt
 
