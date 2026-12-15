@@ -252,27 +252,21 @@ export function removeItem(item: WorkoutItem) {
   });
 }
 
-// Lưu buổi: bỏ set chưa xong. Trả về false nếu chưa có set nào xong.
+// Lưu buổi, hoặc xong sửa buổi đã lưu: bỏ set chưa xong và bài không còn set nào. Trả về false nếu chưa có set nào xong.
 export function finishWorkout(workout: Workout, items: WorkoutItem[], now = Date.now()): boolean {
   const plan = finishPlan(items.flatMap((i) => i.sets));
   if (!plan.canSave) return false;
+  const emptyItemIds = items.filter((i) => !i.sets.some((s) => s.completed)).map((i) => i.id);
   db.transaction((tx) => {
     if (plan.dropSetIds.length) tx.update(sets).set({ deletedAt: now }).where(inArray(sets.id, plan.dropSetIds)).run();
-    tx.update(workouts).set({ status: 'done', endedAt: now, ...noRest }).where(eq(workouts.id, workout.id)).run();
+    if (emptyItemIds.length) tx.update(workoutExercises).set({ deletedAt: now }).where(inArray(workoutExercises.id, emptyItemIds)).run();
+    if (workout.status === 'active') tx.update(workouts).set({ status: 'done', endedAt: now, ...noRest }).where(eq(workouts.id, workout.id)).run();
   });
   return true;
 }
 
 export function cancelWorkout(workout: Workout) {
   db.update(workouts).set({ deletedAt: Date.now(), ...noRest }).where(eq(workouts.id, workout.id)).run();
-}
-
-// Xong sửa buổi đã lưu: bỏ set chưa xong. Trả về false nếu không còn set nào xong.
-export function finishEdit(items: WorkoutItem[], now = Date.now()): boolean {
-  const plan = finishPlan(items.flatMap((i) => i.sets));
-  if (!plan.canSave) return false;
-  if (plan.dropSetIds.length) db.update(sets).set({ deletedAt: now }).where(inArray(sets.id, plan.dropSetIds)).run();
-  return true;
 }
 
 export function deleteWorkout(id: string) {

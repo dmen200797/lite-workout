@@ -17,7 +17,7 @@ import {
   addSet,
   exerciseTitle,
   deleteSet,
-  finishEdit,
+  finishWorkout,
   getWorkout,
   restSecondsFor,
   type SetRow,
@@ -199,7 +199,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
             label="Xong"
             style={{ minHeight: 44 }}
             onPress={() => {
-              if (!finishEdit(items)) return Alert.alert('Chưa có set nào xong', 'Đánh dấu xong ít nhất một set, hoặc xóa buổi ở màn chi tiết.');
+              if (!finishWorkout(workout, items)) return Alert.alert('Chưa có set nào xong', 'Đánh dấu xong ít nhất một set, hoặc xóa buổi ở màn chi tiết.');
               router.back();
             }}
           />
