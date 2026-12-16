@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, max } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lt, max, notInArray } from 'drizzle-orm';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect, useMemo, useReducer } from 'react';
 
@@ -7,7 +7,7 @@ import { db } from '../db';
 import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { seed } from '../db/seed';
-import { TABLES, type Tables } from './backup.ts';
+import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
 import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
@@ -544,7 +544,10 @@ export function dumpTables(): Tables {
 // Thay toàn bộ dữ liệu trong một transaction: dòng nào lỗi thì giữ nguyên dữ liệu cũ.
 export function restoreTables(tables: Tables) {
   db.transaction((tx) => {
-    for (const t of [...TABLES].reverse()) tx.delete(backupTables[t]).run();
+    for (const t of [...TABLES].reverse()) {
+      if (t === 'settings') tx.delete(settings).where(notInArray(settings.key, DEVICE_SETTINGS)).run();
+      else tx.delete(backupTables[t]).run();
+    }
     for (const t of TABLES) {
       // Chèn từng lô để không vượt giới hạn số tham số của một câu lệnh SQLite.
       for (let i = 0; i < tables[t].length; i += 50) {
@@ -555,4 +558,8 @@ export function restoreTables(tables: Tables) {
   });
   // File cũ có thể thiếu bài có sẵn của bản app mới.
   seed();
+}
+
+export function doneWorkoutCount(): number {
+  return db.select({ n: count() }).from(workouts).where(and(eq(workouts.status, 'done'), isNull(workouts.deletedAt))).get()?.n ?? 0;
 }

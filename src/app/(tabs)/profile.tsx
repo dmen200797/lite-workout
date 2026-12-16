@@ -5,6 +5,8 @@ import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { muscles } from '../../db/catalog';
 import { colors, IconButton, navy, num, Screen, Segmented } from '../../ui';
+import { formatBackupAt } from '../../workout/backup';
+import { lastDriveBackup } from '../../workout/backupDrive';
 import { durationLabel } from '../../workout/history';
 import { formatKg } from '../../workout/input';
 import { levelColors, MuscleMap, untrainedColor } from '../../workout/MuscleMap';
@@ -16,6 +18,7 @@ const periodTitle: Record<Exclude<Period, 'last'>, string> = { '7d': '7 ngày qu
 
 export default function Profile() {
   const all = useQuery(profileWorkouts);
+  const backupAt = useQuery(lastDriveBackup);
   const [period, setPeriod] = useState<Period>('last');
   const [picked, setPicked] = useState<string | null>(null);
   // Tab vẫn nằm trong bộ nhớ khi rời đi; lấy lại giờ khi quay lại tab, mở lại app hoặc dữ liệu đổi để kỳ 7 ngày và tuần hiện tại không cũ.
@@ -118,6 +121,9 @@ export default function Profile() {
           <Heading>Khối lượng mỗi tuần (tấn)</Heading>
           <Bars values={weeks.map((w) => ({ start: w.weekStart, value: w.volume, label: formatKg(Math.round(w.volume / 100) / 10) }))} />
         </Card>
+        <Text style={{ color: navy.muted, fontSize: 13, textAlign: 'center' }}>
+          {backupAt ? `Sao lưu gần nhất: ${formatBackupAt(backupAt)}` : 'Chưa sao lưu lên Google Drive'}
+        </Text>
         <Text style={{ color: navy.muted, fontSize: 11, textAlign: 'center' }}>Mô hình cơ: Z-Anatomy và BodyParts3D, CC BY-SA 4.0. Đã dựng thành ảnh.</Text>
       </ScrollView>
     </Screen>

@@ -18,7 +18,7 @@ App viết bằng Expo (React Native) + TypeScript, dữ liệu lưu trong SQLit
 | --- | --- |
 | Khung ứng dụng | Expo (React Native) + TypeScript |
 | Cơ sở dữ liệu | expo-sqlite + Drizzle ORM (schema, migration) |
-| Sao lưu cloud | Google Drive, thư mục ẩn appDataFolder |
+| Sao lưu cloud | Google Drive, thư mục "Lite backups" (quyền drive.file) |
 | Mã nguồn | Repo GitHub riêng tư `lite-workout` trong tài khoản của anh |
 | Build và phát hành | GitHub Actions build APK, đăng lên trang Releases của repo |
 | Khóa ký APK | Lưu trong GitHub Secrets, cố định để bản mới cài đè không mất dữ liệu |
@@ -151,7 +151,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 
 ## Sao lưu cloud
 
-App sao lưu toàn bộ dữ liệu vào thư mục ẩn appDataFolder trên Google Drive của anh; không có server riêng, không phát sinh chi phí. Mục đích là sao lưu và khôi phục khi mất hoặc đổi máy, không phải đồng bộ nhiều thiết bị.
+App sao lưu toàn bộ dữ liệu vào thư mục "Lite backups" trên Google Drive của anh (Sửa 2026-12-16: thay appDataFolder để Claude đọc được dữ liệu tập qua kết nối Google Drive); không có server riêng, không phát sinh chi phí. Mục đích là sao lưu và khôi phục khi mất hoặc đổi máy, không phải đồng bộ nhiều thiết bị.
 
 - Đăng nhập Google một lần trong Cài đặt.
 - Tự sao lưu sau mỗi buổi tập kết thúc và một lần mỗi ngày nếu có thay đổi; giữ 10 bản gần nhất.
@@ -168,7 +168,17 @@ Giai đoạn 5 tách hai bản (chốt 2026-12-16): `v0.6` xuất/nhập file JS
 - Khôi phục xóa hết rồi chèn lại trong một transaction; lỗi ở dòng nào thì dữ liệu trên máy giữ nguyên.
 - Trước khi thay, app lưu dữ liệu hiện tại vào bộ nhớ riêng (chỉ một bản). Cài đặt có dòng "Khôi phục dữ liệu trước lần nhập gần nhất", chỉ hiện khi có bản này, đi qua cùng hộp xác nhận.
 - Cài đặt có mục "Dữ liệu" gồm "Xuất file JSON", "Nhập từ file JSON" và dòng ở trên. Xuất file tay không tính là sao lưu; dòng "Sao lưu gần nhất" ở Hồ sơ vẫn ẩn đến `v0.7`.
-- Từ `v0.7`: khóa settings về sao lưu Drive (vd. lần sao lưu gần nhất) thuộc về máy, không xuất và giữ nguyên khi khôi phục.
+- Khóa settings thuộc về máy (`googleEmail`, `driveBackupAt`, `driveBackupHash`) không xuất và giữ nguyên khi khôi phục.
+
+Quy tắc `v0.7` (chốt 2026-12-16):
+
+- Đăng nhập bằng `@react-native-google-signin/google-signin` (phần miễn phí), quyền `drive.file`; app gọi Drive API v3 bằng fetch. Mọi chỗ chạm thư viện đăng nhập nằm trong `src/workout/google.ts` để dễ đổi nếu Google gỡ Google Sign-In cũ. Cách tạo OAuth client: [google-oauth.md](google-oauth.md).
+- File trên Drive giống file xuất tay (`lite-YYYY-MM-DD-HHmm.json`), trong thư mục "Lite backups"; app tìm lại thư mục mỗi lần nên anh xóa hay đổi chỗ thư mục thì app tạo thư mục mới.
+- Tự sao lưu sau khi lưu buổi tập, và khi mở hoặc quay lại app nếu bản gần nhất cũ hơn 24 giờ. Chỉ tải lên khi đã đăng nhập, máy có ít nhất một buổi đã lưu, và mã băm SHA-256 của dữ liệu khác lần tải lên trước. Không dùng việc chạy nền của Android. Lỗi (mất mạng...) thì bỏ qua, lần sau thử lại.
+- "Sao lưu ngay" luôn tải lên và báo kết quả hoặc lỗi. Sau mỗi lần tải lên xóa bản cũ, giữ 10 bản mới nhất.
+- "Khôi phục từ bản sao lưu" hiện danh sách bản trên Drive theo giờ; chọn một bản thì tải về rồi đi qua cùng hộp xác nhận, chặn khi đang tập dở và bản an toàn như nhập file.
+- Đăng nhập trên máy chưa có buổi tập nào mà Drive đã có bản sao lưu thì hỏi khôi phục bản mới nhất.
+- Cài đặt có mục "Sao lưu Google Drive": dòng tài khoản (đăng nhập, hoặc email và chạm để đăng xuất), "Sao lưu ngay" kèm "Gần nhất: HH:MM d/M", "Khôi phục từ bản sao lưu". Hồ sơ hiện "Sao lưu gần nhất" hoặc "Chưa sao lưu lên Google Drive".
 
 ## Thứ tự triển khai
 

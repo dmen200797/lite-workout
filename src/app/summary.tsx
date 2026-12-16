@@ -8,6 +8,7 @@ import { MuscleMap } from '../workout/MuscleMap';
 import { muscleLevels } from '../workout/profile';
 import { confirmCancel } from '../workout/confirm';
 import { recordParts } from '../workout/records';
+import { backupToDrive } from '../workout/backupDrive';
 import { clearWorkoutNotifications } from '../workout/notify';
 import { finishPlan } from '../workout/sets';
 import {
@@ -50,6 +51,7 @@ function SummaryOf({ workout }: { workout: Workout }) {
     finishWorkout(workout, items);
     clearWorkoutNotifications();
     home();
+    backupToDrive('workout');
   };
 
   // Buổi từ routine mà lệch khỏi routine thì hỏi cập nhật routine như Hevy (hỏi trước khi lưu, vì lưu xong màn này đóng).

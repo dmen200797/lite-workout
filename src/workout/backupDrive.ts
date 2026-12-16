@@ -1,0 +1,94 @@
+import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
+import { Alert } from 'react-native';
+
+import { autoBackupDue, backupFileName, backupsToDelete, formatBackupAt, makeBackup } from './backup.ts';
+import { blockedByWorkout, confirmRestore } from './backupFile';
+import { deleteBackup, DriveError, downloadBackup, listBackups, uploadBackup } from './drive';
+import { NeedSignIn, signIn, signOut } from './google';
+import { doneWorkoutCount, dumpTables, getSetting, SCHEMA_VERSION, setSetting } from './store';
+
+// Sao lưu Google Drive: tự chạy sau mỗi buổi tập và khi mở app (mỗi ngày một lần nếu có thay đổi), giữ 10 bản.
+
+export const googleEmail = () => getSetting('googleEmail') || null;
+export const lastDriveBackup = () => Number(getSetting('driveBackupAt')) || null;
+
+function errorText(e: unknown): string {
+  if (e instanceof NeedSignIn) return 'Cần đăng nhập lại Google trong Cài đặt.';
+  if (e instanceof DriveError) return `Google Drive báo lỗi ${e.status}.`;
+  if (e instanceof TypeError) return 'Không kết nối được. Kiểm tra mạng rồi thử lại.';
+  return (e as Error).message;
+}
+
+let running = false;
+
+// manual: bấm "Sao lưu ngay", luôn tải lên và báo kết quả. Tự sao lưu thì lỗi (mất mạng...) bỏ qua, lần sau thử lại.
+export async function backupToDrive(reason: 'manual' | 'daily' | 'workout') {
+  if (running || (reason !== 'manual' && !googleEmail())) return;
+  running = true;
+  try {
+    const now = Date.now();
+    const backup = makeBackup(dumpTables(), SCHEMA_VERSION, now);
+    const hash = await digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify(backup.tables));
+    if (reason !== 'manual') {
+      const due = autoBackupDue({
+        reason,
+        signedIn: !!googleEmail(),
+        doneWorkouts: doneWorkoutCount(),
+        changed: hash !== getSetting('driveBackupHash'),
+        lastAt: lastDriveBackup(),
+        now,
+      });
+      if (!due) return;
+    }
+    await uploadBackup(backupFileName(now), JSON.stringify(backup));
+    for (const id of backupsToDelete(await listBackups())) await deleteBackup(id);
+    setSetting('driveBackupAt', String(now));
+    setSetting('driveBackupHash', hash);
+    if (reason === 'manual') Alert.alert('Đã sao lưu', `Lúc ${formatBackupAt(now)}, thư mục "Lite backups" trên Google Drive.`);
+  } catch (e) {
+    if (reason === 'manual') Alert.alert('Không sao lưu được', errorText(e));
+  } finally {
+    running = false;
+  }
+}
+
+export async function driveBackupList() {
+  try {
+    return await listBackups();
+  } catch (e) {
+    Alert.alert('Không lấy được danh sách bản sao lưu', errorText(e));
+    return null;
+  }
+}
+
+export async function restoreFromDrive(id: string) {
+  if (blockedByWorkout()) return;
+  try {
+    confirmRestore(await downloadBackup(id));
+  } catch (e) {
+    Alert.alert('Không tải được bản sao lưu', errorText(e));
+  }
+}
+
+// Đăng nhập. Máy chưa có buổi tập nào mà Drive đã có bản sao lưu (máy mới) thì mời khôi phục bản mới nhất.
+export async function signInGoogle() {
+  try {
+    if (!(await signIn())) return;
+    if (doneWorkoutCount() > 0) return void backupToDrive('daily');
+    const [latest] = await listBackups();
+    if (!latest) return;
+    Alert.alert('Khôi phục bản sao lưu?', `Máy này chưa có buổi tập nào. Trên Google Drive có bản lúc ${formatBackupAt(Date.parse(latest.createdTime))}.`, [
+      { text: 'Không', style: 'cancel' },
+      { text: 'Khôi phục', onPress: () => restoreFromDrive(latest.id) },
+    ]);
+  } catch (e) {
+    Alert.alert('Không đăng nhập được', errorText(e));
+  }
+}
+
+export function confirmSignOut(email: string) {
+  Alert.alert('Đăng xuất Google?', `${email}\nApp sẽ ngừng tự sao lưu. Các bản trên Drive vẫn giữ nguyên.`, [
+    { text: 'Không', style: 'cancel' },
+    { text: 'Đăng xuất', style: 'destructive', onPress: () => signOut().catch((e) => Alert.alert('Không đăng xuất được', errorText(e))) },
+  ]);
+}

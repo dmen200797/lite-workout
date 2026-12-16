@@ -2,12 +2,13 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { AppState, Text } from 'react-native';
 
 import migrations from '../../drizzle/migrations';
 import { db } from '../db';
 import { seed } from '../db/seed';
 import { colors, Screen } from '../ui';
+import { backupToDrive } from '../workout/backupDrive';
 import { setupNotifications } from '../workout/notify';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bg } };
@@ -27,6 +28,14 @@ export default function Layout() {
       setSeedError(e as Error);
     }
   }, [success]);
+
+  // Sao lưu hằng ngày: kiểm tra mỗi lần mở hoặc quay lại app (chỉ tải lên khi đã quá 24 giờ và có thay đổi).
+  useEffect(() => {
+    if (!seeded) return;
+    backupToDrive('daily');
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && backupToDrive('daily'));
+    return () => sub.remove();
+  }, [seeded]);
 
   const failure = error ?? seedError;
   if (failure) {

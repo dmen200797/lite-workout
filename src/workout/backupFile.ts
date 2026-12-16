@@ -8,7 +8,7 @@ import { activeWorkout, dumpTables, restoreTables, SCHEMA_VERSION } from './stor
 // vì bộ chọn file của Android không mở được thư mục đó.
 export const beforeRestoreFile = () => new File(Paths.document, 'before-restore.json');
 
-const backupText = () => JSON.stringify(makeBackup(dumpTables(), SCHEMA_VERSION, Date.now()));
+export const backupText = () => JSON.stringify(makeBackup(dumpTables(), SCHEMA_VERSION, Date.now()));
 
 export async function exportToFile() {
   let dir: Directory;
@@ -45,13 +45,13 @@ export async function restoreBeforeImport() {
 }
 
 // Khôi phục sẽ thay mất buổi đang tập.
-function blockedByWorkout(): boolean {
+export function blockedByWorkout(): boolean {
   if (!activeWorkout()) return false;
   Alert.alert('Đang có buổi tập dở', 'Kết thúc hoặc hủy buổi đang tập trước khi khôi phục.');
   return true;
 }
 
-function confirmRestore(text: string) {
+export function confirmRestore(text: string) {
   const parsed = parseBackup(text, SCHEMA_VERSION);
   if ('error' in parsed) {
     return Alert.alert(
