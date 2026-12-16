@@ -91,3 +91,14 @@ export async function notificationsGranted(): Promise<boolean> {
 export async function requestNotifications(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
+
+export function batteryUnrestricted(): boolean {
+  return WorkoutNotification?.batteryUnrestricted() ?? true;
+}
+
+// Nhắc ở màn đang tập khi thiếu quyền (Q20); null là đủ quyền. Quyền báo thức chính xác (USE_EXACT_ALARM) hệ thống cấp sẵn khi cài.
+export async function restAlertWarning(): Promise<string | null> {
+  if (!(await notificationsGranted())) return 'Báo nghỉ có thể trễ: Lite chưa được phép gửi thông báo.';
+  if (!batteryUnrestricted()) return 'Báo nghỉ có thể trễ: pin của Lite đang bị hạn chế.';
+  return null;
+}

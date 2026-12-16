@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.kotlin.modules.Module
@@ -122,6 +123,11 @@ class WorkoutNotificationModule : Module() {
 
     Function("hide") {
       WorkoutNotification.hide(context)
+    }
+
+    // Pin "Không hạn chế" (Samsung) là app được bỏ qua tối ưu pin. "Ứng dụng ngủ" của Samsung thì không đọc được.
+    Function("batteryUnrestricted") {
+      context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
     }
   }
 }

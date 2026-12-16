@@ -86,7 +86,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Buổi trống (không theo routine) có tên mặc định "Buổi tập dd/mm", sửa được ở màn tóm tắt. Buổi từ routine lấy tên routine.
 - Thêm bài: chọn nhiều bài một lúc. Mỗi bài tạo sẵn số set bằng lần tập gần nhất của bài đó; chưa tập lần nào thì 1 set.
 - "Thêm set" chép kg và số lần của set ngay trên.
-- Cột "Lần trước": lấy từ buổi đã kết thúc gần nhất có bài này. Buổi từ routine chỉ xét các buổi của cùng routine; buổi trống xét mọi buổi. Set thứ n khớp set đã xong thứ n của lần đó, tính cả set khởi động; không có thì hiện "–".
+- Cột "Lần trước": lấy từ buổi đã kết thúc gần nhất có bài này. Buổi từ routine chỉ xét các buổi của cùng routine; buổi trống xét mọi buổi. Set thứ n khớp set đã xong thứ n của lần đó, tính cả set khởi động; không có thì hiện "–". Bài xuất hiện nhiều lần trong buổi: lần thứ n khớp lần thứ n của buổi đó, thời gian nghỉ từ routine cũng vậy (Sửa 2026-12-17).
 - Đánh dấu xong khi ô còn trống: điền theo "Lần trước" nếu có; nếu không thì không cho đánh dấu và đưa con trỏ tới ô trống. Bài trọng lượng cơ thể được để trống kg.
 - Loại set: chạm ký hiệu set mở bảng chọn loại (có nút xóa set). Set khởi động ghi K và không được đánh số.
 - Bài trọng lượng cơ thể: cột "+kg", bàn phím có thêm phím ± để nhập tạ trừ (máy hỗ trợ).
@@ -98,9 +98,9 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
   - Hết giờ khi đang ở màn đang tập: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
   - Hết giờ khi app ở nền, tắt màn hình hoặc đang mở màn khác: thông báo hẹn sẵn, rung kèm âm báo mặc định. Quay lại màn đang tập sau đó thì không rung lần nữa (Sửa 2026-12-17).
 - Thông báo thường trực: tên buổi và đồng hồ chạy từng giây (module native `modules/workout-notification`): đang nghỉ thì "Đang nghỉ" đếm ngược tới giờ hết nghỉ, không nghỉ thì "Đang tập" đếm lên từ giờ bắt đầu; hết nghỉ khi app đã đóng thì tự đổi sang đếm lên. Chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
-- Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ".
+- Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ" ở màn đang tập, kèm lý do: chưa cho thông báo, hoặc pin chưa "Không hạn chế". Quyền báo thức chính xác (`USE_EXACT_ALARM`) hệ thống cấp sẵn khi cài nên không kiểm; "Ứng dụng ngủ" của Samsung không đọc được.
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
-- Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm). Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
+- Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm), bài không còn set nào xong cũng bị bỏ; lưu lại buổi đang sửa cũng vậy. Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
 
 **Routine và lịch sử: quy tắc chi tiết (chốt 2026-12-15)**
 

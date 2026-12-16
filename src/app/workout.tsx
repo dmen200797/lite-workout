@@ -7,7 +7,7 @@ import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
 import { Button, colors, IconButton, num, RecordChips, Sheet, styles } from '../ui';
 import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, parseKg, pressKey } from '../workout/input';
 import { confirmRemove } from '../workout/confirm';
-import { notificationsGranted, setRestBarShown, syncWorkoutNotifications } from '../workout/notify';
+import { restAlertWarning, setRestBarShown, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
 import { platesText } from '../workout/plates';
 import { previousLabel } from '../workout/previous';
@@ -94,7 +94,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const [typeFor, setTypeFor] = useState<SetRow | null>(null);
   const [menuFor, setMenuFor] = useState<WorkoutItem | null>(null);
   const [restFor, setRestFor] = useState<WorkoutItem | null>(null);
-  const [granted, setGranted] = useState(true);
+  const [warning, setWarning] = useState<string | null>(null);
   const editing = workout.status === 'done';
 
   // Thông báo thường trực: đặt lại khi mở buổi tập (kể cả sau khi máy khởi động lại).
@@ -107,7 +107,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
     useCallback(() => {
       if (editing) return;
       setRestBarShown(true);
-      const check = () => notificationsGranted().then(setGranted);
+      const check = () => restAlertWarning().then(setWarning);
       check();
       const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
       return () => {
@@ -217,9 +217,9 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         )}
       </View>
 
-      {!granted && (
+      {warning && (
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warnBg, paddingLeft: 16 }}>
-          <Text style={{ flex: 1, color: colors.text, fontSize: 13 }}>Báo hết giờ nghỉ sẽ không hiện vì Lite chưa được phép gửi thông báo.</Text>
+          <Text style={{ flex: 1, color: colors.text, fontSize: 13 }}>{warning}</Text>
           <Button kind="ghost" label="Sửa" onPress={() => router.push('/permissions')} />
         </View>
       )}
