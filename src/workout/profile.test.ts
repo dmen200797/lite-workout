@@ -40,6 +40,9 @@ test('mức tô cơ: cơ chính 1 điểm, cơ phụ 0,5 mỗi set, chia 4 mức
   assert.deepEqual(levels, { chest: 4, triceps: 2, shoulders: 2, quads: 1, glutes: 1 });
   assert.deepEqual(muscleLevels([{ exercise: row, sets: 1 }]), { back: 4, biceps: 2, traps: 2 });
   assert.deepEqual(muscleLevels([]), {});
+  // Tim mạch và toàn thân không có hình nên không tính, kẻo làm nhạt các cơ khác.
+  const treadmill: ProfileExercise = { id: 'run', type: 'cardio', weightCount: 1, primaryMuscle: 'cardio', secondaryMuscles: ['quads', 'calves'] };
+  assert.deepEqual(muscleLevels([{ exercise: treadmill, sets: 3 }, { exercise: bench, sets: 2 }]), { quads: 3, calves: 3, chest: 4, triceps: 2, shoulders: 2 });
 });
 
 test('số set theo 6 nhóm: 1 nếu cơ chính thuộc nhóm, 0,5 nếu chỉ cơ phụ, không cộng hai lần', () => {

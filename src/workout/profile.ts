@@ -39,12 +39,13 @@ export function periodStats<E extends ProfileExercise>(ws: ProfileWorkout<E>[]) 
   return { durationSec, volume, sets: exercises.reduce((t, e) => t + e.sets, 0), exercises };
 }
 
-// Nhóm cơ chưa tập không có trong kết quả.
+// Nhóm cơ chưa tập không có trong kết quả. Tim mạch và toàn thân không có hình nên bỏ qua, kẻo làm nhạt các cơ khác.
 export function muscleLevels(exercises: ExerciseSets[]): Partial<Record<Muscle, Level>> {
   const score = new Map<Muscle, number>();
+  const add = (m: Muscle, n: number) => m !== 'cardio' && m !== 'fullBody' && score.set(m, (score.get(m) ?? 0) + n);
   for (const { exercise, sets } of exercises) {
-    score.set(exercise.primaryMuscle, (score.get(exercise.primaryMuscle) ?? 0) + sets);
-    for (const m of exercise.secondaryMuscles) score.set(m, (score.get(m) ?? 0) + sets * 0.5);
+    add(exercise.primaryMuscle, sets);
+    for (const m of exercise.secondaryMuscles) add(m, sets * 0.5);
   }
   const top = Math.max(0, ...score.values());
   const levels: Partial<Record<Muscle, Level>> = {};

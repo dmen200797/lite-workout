@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { type ReactNode, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { muscles } from '../../db/catalog';
@@ -20,7 +20,16 @@ export default function Profile() {
   const all = useQuery(profileWorkouts);
   const [period, setPeriod] = useState<Period>('last');
   const [picked, setPicked] = useState<string | null>(null);
-  const now = useMemo(() => Date.now(), [all]);
+  // Tab vẫn nằm trong bộ nhớ khi rời đi; lấy lại giờ khi quay lại tab, mở lại app hoặc dữ liệu đổi để kỳ 7 ngày và tuần hiện tại không cũ.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => setNow(Date.now()), [all]);
+  useFocusEffect(
+    useCallback(() => {
+      setNow(Date.now());
+      const sub = AppState.addEventListener('change', (state) => state === 'active' && setNow(Date.now()));
+      return () => sub.remove();
+    }, []),
+  );
   const inPeriod = periodWorkouts(all, period, now);
   const stats = periodStats(inPeriod);
   const chosen = stats.exercises.find((e) => e.exercise.id === picked);
