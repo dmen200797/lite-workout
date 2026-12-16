@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import { Button, colors, num, Row, Screen, Sheet, Stepper } from '../ui';
+import { beforeRestoreFile, exportToFile, importFromFile, restoreBeforeImport } from '../workout/backupFile';
 import { formatClock, formatKg } from '../workout/input';
 import { barKg, defaultRest, setSetting, useQuery } from '../workout/store';
 
-// Cài đặt mở từ bánh răng ở Hồ sơ. Sao lưu Google Drive thêm ở giai đoạn 5.
+// Cài đặt mở từ bánh răng ở Hồ sơ. Sao lưu Google Drive thêm ở v0.7.
 export default function Settings() {
   const bar = useQuery(barKg);
   const rest = useQuery(defaultRest);
@@ -23,6 +24,14 @@ export default function Settings() {
           Thông báo
         </Text>
         <Row title="Quyền thông báo và pin" subtitle="Để báo hết giờ nghỉ đúng lúc khi tắt màn hình" onPress={() => router.push('/permissions')} right={<Value text="" />} />
+        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 15, fontWeight: '600', marginTop: 24 }}>
+          Dữ liệu
+        </Text>
+        <Row title="Xuất file JSON" subtitle="Lưu toàn bộ dữ liệu ra thư mục trên máy" onPress={exportToFile} right={<Value text="" />} />
+        <Row title="Nhập từ file JSON" subtitle="Thay toàn bộ dữ liệu trên máy" onPress={importFromFile} right={<Value text="" />} />
+        {beforeRestoreFile().exists && (
+          <Row title="Khôi phục dữ liệu trước lần nhập gần nhất" subtitle="Dùng khi lỡ nhập nhầm file" onPress={restoreBeforeImport} right={<Value text="" />} />
+        )}
       </ScrollView>
       {editing === 'bar' && (
         <Edit title="Đòn barbell" note="Dùng cho công cụ tính đĩa." initial={bar} step={2.5} min={2.5} format={(v) => `${formatKg(v)} kg`} onSave={(v) => setSetting('barKg', String(v))} onClose={() => setEditing(null)} />

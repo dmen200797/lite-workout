@@ -2,9 +2,12 @@ import { and, asc, desc, eq, inArray, isNull, lt, max } from 'drizzle-orm';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect, useMemo, useReducer } from 'react';
 
+import journal from '../../drizzle/meta/_journal.json';
 import { db } from '../db';
 import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
+import { seed } from '../db/seed';
+import { TABLES, type Tables } from './backup.ts';
 import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
@@ -525,3 +528,31 @@ export function deleteExercise(id: string) {
 // Tên hiển thị kèm dụng cụ, vì cùng động tác khác dụng cụ là hai bài riêng.
 export const exerciseTitle = (e: Pick<Exercise, 'name' | 'equipment'>) =>
   e.equipment === 'none' ? e.name : `${e.name} (${equipment[e.equipment]})`;
+
+// Sao lưu
+
+const backupTables = { exercises, routines, routineExercises, workouts, workoutExercises, sets, settings };
+// Số migration đã có: file từ bản app có nhiều migration hơn thì không nhập.
+export const SCHEMA_VERSION = journal.entries.length;
+
+export function dumpTables(): Tables {
+  const tables = {} as Tables;
+  for (const t of TABLES) tables[t] = db.select().from(backupTables[t]).all();
+  return tables;
+}
+
+// Thay toàn bộ dữ liệu trong một transaction: dòng nào lỗi thì giữ nguyên dữ liệu cũ.
+export function restoreTables(tables: Tables) {
+  db.transaction((tx) => {
+    for (const t of [...TABLES].reverse()) tx.delete(backupTables[t]).run();
+    for (const t of TABLES) {
+      // Chèn từng lô để không vượt giới hạn số tham số của một câu lệnh SQLite.
+      for (let i = 0; i < tables[t].length; i += 50) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        tx.insert(backupTables[t]).values(tables[t].slice(i, i + 50) as any).run();
+      }
+    }
+  });
+  // File cũ có thể thiếu bài có sẵn của bản app mới.
+  seed();
+}

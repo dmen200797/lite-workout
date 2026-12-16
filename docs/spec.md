@@ -159,6 +159,17 @@ App sao lưu toàn bộ dữ liệu vào thư mục ẩn appDataFolder trên Goo
 - Nút xuất file JSON ra máy để dự phòng; nhập lại từ file JSON.
 - Mất mạng thì bỏ qua, thử lại lần sau; hiển thị thời điểm sao lưu thành công gần nhất.
 
+Giai đoạn 5 tách hai bản (chốt 2026-12-16): `v0.6` xuất/nhập file JSON trên máy, `v0.7` Google Drive. Quy tắc của bản sao, dùng chung cho cả hai:
+
+- File JSON `{ app: "lite", format: 1, schema, exportedAt, tables }` chứa mọi dòng của 7 bảng, kể cả dòng đã xóa mềm và bài có sẵn. `schema` là số migration của app lúc xuất.
+- Xuất: chọn thư mục mỗi lần (không nhớ thư mục), lưu `lite-YYYY-MM-DD-HHmm.json` theo giờ trên máy. Luôn cho xuất, kể cả khi đang tập.
+- Nhập: chặn khi đang có buổi tập dở ("Kết thúc hoặc hủy buổi đang tập trước"). Chỉ kiểm tra khung file (đúng `app`, `format`, đủ 7 bảng dạng mảng); file từ bản app mới hơn (schema lớn hơn) thì từ chối, bảo cập nhật app; file cũ hơn thì nhận, cột thiếu lấy mặc định, rồi chạy lại phần chèn bài có sẵn.
+- Hộp xác nhận ghi ngày xuất, số buổi đã lưu và số routine (không tính dòng đã xóa và buổi đang tập), nút "Khôi phục" màu đỏ.
+- Khôi phục xóa hết rồi chèn lại trong một transaction; lỗi ở dòng nào thì dữ liệu trên máy giữ nguyên.
+- Trước khi thay, app lưu dữ liệu hiện tại vào bộ nhớ riêng (chỉ một bản). Cài đặt có dòng "Khôi phục dữ liệu trước lần nhập gần nhất", chỉ hiện khi có bản này, đi qua cùng hộp xác nhận.
+- Cài đặt có mục "Dữ liệu" gồm "Xuất file JSON", "Nhập từ file JSON" và dòng ở trên. Xuất file tay không tính là sao lưu; dòng "Sao lưu gần nhất" ở Hồ sơ vẫn ẩn đến `v0.7`.
+- Từ `v0.7`: khóa settings về sao lưu Drive (vd. lần sao lưu gần nhất) thuộc về máy, không xuất và giữ nguyên khi khôi phục.
+
 ## Thứ tự triển khai
 
 Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh dùng thử trên máy.
