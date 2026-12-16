@@ -555,6 +555,8 @@ export function restoreTables(tables: Tables) {
         tx.insert(backupTables[t]).values(tables[t].slice(i, i + 50) as any).run();
       }
     }
+    // Bản sao làm lúc đang tập chứa buổi dở đã cũ: hủy như nút "Hủy buổi tập", để khôi phục không mở lại đồng hồ đã chạy nhiều ngày.
+    tx.update(workouts).set({ deletedAt: Date.now(), ...noRest }).where(and(eq(workouts.status, 'active'), isNull(workouts.deletedAt))).run();
   });
   // File cũ có thể thiếu bài có sẵn của bản app mới.
   seed();

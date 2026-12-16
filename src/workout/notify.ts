@@ -9,15 +9,21 @@ import type { Rest } from './rest.ts';
 const WORKOUT = 'workout';
 const REST = 'rest';
 
+// Màn đang tập có đang hiện không (màn đó tự rung và đổi thanh nghỉ khi hết giờ).
+let restBarShown = false;
+export function setRestBarShown(shown: boolean) {
+  restBarShown = shown;
+}
+
 export function setupNotifications() {
   Notifications.setNotificationHandler({
     handleNotification: async (n) => {
-      // Đang mở app thì màn đang tập tự rung và đổi thanh nghỉ, chỉ cần âm báo (Q21).
+      // Đang ở màn đang tập thì chỉ cần âm báo (Q21); app mở ở màn khác thì hiện thông báo như khi ở nền để vẫn rung.
       const isRest = n.request.identifier === REST;
-      const foreground = AppState.currentState === 'active';
+      const onRestBar = isRest && restBarShown && AppState.currentState === 'active';
       return {
-        shouldShowBanner: !(isRest && foreground),
-        shouldShowList: !(isRest && foreground),
+        shouldShowBanner: !onRestBar,
+        shouldShowList: !onRestBar,
         shouldPlaySound: isRest,
         shouldSetBadge: false,
       };

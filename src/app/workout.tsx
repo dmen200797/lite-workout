@@ -7,12 +7,12 @@ import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
 import { Button, colors, IconButton, num, RecordChips, Sheet, styles } from '../ui';
 import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, parseKg, pressKey } from '../workout/input';
 import { confirmRemove } from '../workout/confirm';
-import { notificationsGranted, syncWorkoutNotifications } from '../workout/notify';
+import { notificationsGranted, setRestBarShown, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
 import { platesText } from '../workout/plates';
 import { previousLabel } from '../workout/previous';
 import { type Metric, recordParts } from '../workout/records';
-import { noRest, restRemaining } from '../workout/rest';
+import { noRest, restJustEnded, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
 import {
   activeWorkout,
@@ -106,19 +106,23 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   useFocusEffect(
     useCallback(() => {
       if (editing) return;
+      setRestBarShown(true);
       const check = () => notificationsGranted().then(setGranted);
       check();
       const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
-      return () => sub.remove();
+      return () => {
+        setRestBarShown(false);
+        sub.remove();
+      };
     }, [editing]),
   );
 
-  // Hết giờ nghỉ khi đang mở app: rung và báo trên thanh nghỉ 3 giây (Q21).
+  // Hết giờ nghỉ khi đang ở màn này: rung và báo trên thanh nghỉ 3 giây (Q21).
   const left = restRemaining(workout, now);
   const lastLeft = useRef(left);
   const [doneFlashUntil, setDoneFlashUntil] = useState(0);
   useEffect(() => {
-    if (lastLeft.current > 0 && left === 0 && workout.restEndsAt !== null) {
+    if (restJustEnded(lastLeft.current, workout, now)) {
       Vibration.vibrate([0, 400, 200, 400]);
       setDoneFlashUntil(Date.now() + 3000);
     }

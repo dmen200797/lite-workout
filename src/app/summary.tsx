@@ -92,6 +92,9 @@ function SummaryOf({ workout }: { workout: Workout }) {
             <MuscleMap levels={muscleLevels(done)} width={64} gap={8} vertical />
           </View>
         )}
+        {done.length > 0 && (
+          <Text style={{ color: navy.muted, fontSize: 11, textAlign: 'center', marginTop: -12, marginBottom: 20 }}>Mô hình cơ: Z-Anatomy và BodyParts3D, CC BY-SA 4.0. Đã dựng thành ảnh.</Text>
+        )}
         {records.length > 0 && (
           <View style={{ backgroundColor: colors.warnCard, borderColor: colors.warnLine, borderWidth: 1, borderRadius: 12, padding: 14, gap: 8, marginBottom: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

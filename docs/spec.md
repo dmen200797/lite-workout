@@ -95,8 +95,8 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Đồng hồ nghỉ:
   - Đánh dấu xong set thì chạy đồng hồ theo bài đó, thay đồng hồ đang chạy (nếu có).
   - Bỏ đánh dấu set không ảnh hưởng đồng hồ đang chạy. Sửa kg hoặc số lần của set đã xong thì set vẫn xong, không chạy lại đồng hồ. Đánh dấu xong lại thì chạy lại từ đầu.
-  - Hết giờ khi đang mở app: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
-  - Hết giờ khi app ở nền hoặc tắt màn hình: thông báo hẹn sẵn, rung kèm âm báo mặc định.
+  - Hết giờ khi đang ở màn đang tập: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
+  - Hết giờ khi app ở nền, tắt màn hình hoặc đang mở màn khác: thông báo hẹn sẵn, rung kèm âm báo mặc định. Quay lại màn đang tập sau đó thì không rung lần nữa (Sửa 2026-12-17).
 - Thông báo thường trực: tên buổi và đồng hồ chạy từng giây (module native `modules/workout-notification`): đang nghỉ thì "Đang nghỉ" đếm ngược tới giờ hết nghỉ, không nghỉ thì "Đang tập" đếm lên từ giờ bắt đầu; hết nghỉ khi app đã đóng thì tự đổi sang đếm lên. Chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
 - Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ".
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
@@ -165,7 +165,7 @@ Giai đoạn 5 tách hai bản (chốt 2026-12-16): `v0.6` xuất/nhập file JS
 - Xuất: chọn thư mục mỗi lần (không nhớ thư mục), lưu `lite-YYYY-MM-DD-HHmm.json` theo giờ trên máy. Luôn cho xuất, kể cả khi đang tập.
 - Nhập: chặn khi đang có buổi tập dở ("Kết thúc hoặc hủy buổi đang tập trước"). Chỉ kiểm tra khung file (đúng `app`, `format`, đủ 7 bảng dạng mảng); file từ bản app mới hơn (schema lớn hơn) thì từ chối, bảo cập nhật app; file cũ hơn thì nhận, cột thiếu lấy mặc định, rồi chạy lại phần chèn bài có sẵn.
 - Hộp xác nhận ghi ngày xuất, số buổi đã lưu và số routine (không tính dòng đã xóa và buổi đang tập), nút "Khôi phục" màu đỏ.
-- Khôi phục xóa hết rồi chèn lại trong một transaction; lỗi ở dòng nào thì dữ liệu trên máy giữ nguyên.
+- Khôi phục xóa hết rồi chèn lại trong một transaction; lỗi ở dòng nào thì dữ liệu trên máy giữ nguyên. Buổi tập dở có trong bản sao (bản làm lúc đang tập) bị hủy như nút "Hủy buổi tập" (Sửa 2026-12-17).
 - Trước khi thay, app lưu dữ liệu hiện tại vào bộ nhớ riêng (chỉ một bản). Cài đặt có dòng "Khôi phục dữ liệu trước lần nhập gần nhất", chỉ hiện khi có bản này, đi qua cùng hộp xác nhận.
 - Cài đặt có mục "Dữ liệu" gồm "Xuất file JSON", "Nhập từ file JSON" và dòng ở trên. Xuất file tay không tính là sao lưu; dòng "Sao lưu gần nhất" ở Hồ sơ vẫn ẩn đến `v0.7`.
 - Khóa settings thuộc về máy (`googleEmail`, `driveBackupAt`, `driveBackupHash`) không xuất và giữ nguyên khi khôi phục.

@@ -24,12 +24,18 @@ function errorText(e: unknown): string {
   return (e as Error).message;
 }
 
-let running = false;
+type Reason = 'manual' | 'daily' | 'workout';
+let queue: Promise<void> = Promise.resolve();
+
+// Chạy lần lượt, không bỏ lần nào: lần sau buổi tập không bị mất khi lần kiểm tra hằng ngày đang chạy.
+export function backupToDrive(reason: Reason) {
+  queue = queue.then(() => backupOnce(reason)).catch((e) => console.warn(e));
+  return queue;
+}
 
 // manual: bấm "Sao lưu ngay", luôn tải lên và báo kết quả. Tự sao lưu thì lỗi (mất mạng...) bỏ qua, lần sau thử lại.
-export async function backupToDrive(reason: 'manual' | 'daily' | 'workout') {
-  if (running || (reason !== 'manual' && !googleEmail())) return;
-  running = true;
+async function backupOnce(reason: Reason) {
+  if (reason !== 'manual' && !googleEmail()) return;
   try {
     const now = Date.now();
     const backup = makeBackup(dumpTables(), SCHEMA_VERSION, now);
@@ -52,8 +58,6 @@ export async function backupToDrive(reason: 'manual' | 'daily' | 'workout') {
     if (reason === 'manual') Alert.alert('Đã sao lưu', `Lúc ${formatBackupAt(now)}, thư mục "Lite backups" trên Google Drive.`);
   } catch (e) {
     if (reason === 'manual') Alert.alert('Không sao lưu được', errorText(e));
-  } finally {
-    running = false;
   }
 }
 
