@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { autoBackupDue, backupFileName, backupsToDelete, formatBackupAt, makeBackup } from './backup.ts';
 import { blockedByWorkout, confirmRestore } from './backupFile';
 import { deleteBackup, DriveError, downloadBackup, listBackups, uploadBackup } from './drive';
-import { NeedSignIn, signIn, signOut } from './google';
+import { NeedSignIn, NoDriveAccess, signIn, signOut } from './google';
 import { doneWorkoutCount, dumpTables, getSetting, SCHEMA_VERSION, setSetting } from './store';
 
 // Sao lưu Google Drive: tự chạy sau mỗi buổi tập và khi mở app (mỗi ngày một lần nếu có thay đổi), giữ 10 bản.
@@ -12,8 +12,13 @@ import { doneWorkoutCount, dumpTables, getSetting, SCHEMA_VERSION, setSetting } 
 export const googleEmail = () => getSetting('googleEmail') || null;
 export const lastDriveBackup = () => Number(getSetting('driveBackupAt')) || null;
 
+const DRIVE_HINT = 'Lite chưa được cấp quyền Google Drive: ở màn xin quyền của Google cần tick ô "See, edit, create, and delete only the specific Google Drive files you use with this app".';
+
 function errorText(e: unknown): string {
   if (e instanceof NeedSignIn) return 'Cần đăng nhập lại Google trong Cài đặt.';
+  if (e instanceof NoDriveAccess) return `${DRIVE_HINT} Đăng nhập lại và tick ô đó.`;
+  // Đăng nhập từ v0.7.0 mà không tick ô quyền Drive: token không có quyền drive.file.
+  if (e instanceof DriveError && e.status === 403 && /insufficient|scope/i.test(e.message)) return `${DRIVE_HINT} Chạm email để đăng xuất, rồi đăng nhập lại và tick ô đó.`;
   if (e instanceof DriveError) return `Google Drive báo lỗi ${e.status}.`;
   if (e instanceof TypeError) return 'Không kết nối được. Kiểm tra mạng rồi thử lại.';
   return (e as Error).message;

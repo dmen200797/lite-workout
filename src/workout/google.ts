@@ -12,12 +12,21 @@ const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 GoogleSignin.configure({ webClientId: WEB_CLIENT_ID, scopes: [DRIVE_SCOPE] });
 
 export class NeedSignIn extends Error {}
+export class NoDriveAccess extends Error {}
 
-// Trả về email, hoặc null nếu bấm hủy.
+// Trả về email, hoặc null nếu bấm hủy. Màn đồng ý của Google để trống ô quyền Drive:
+// không tick thì vẫn đăng nhập được nhưng không sao lưu được, nên xin lại một lần rồi mới bỏ.
 export async function signIn(): Promise<string | null> {
   await GoogleSignin.hasPlayServices();
   const res = await GoogleSignin.signIn();
   if (!isSuccessResponse(res)) return null;
+  if (!res.data.scopes.includes(DRIVE_SCOPE)) {
+    const again = await GoogleSignin.addScopes({ scopes: [DRIVE_SCOPE] }).catch(() => null);
+    if (!again || !isSuccessResponse(again) || !again.data.scopes.includes(DRIVE_SCOPE)) {
+      await GoogleSignin.signOut();
+      throw new NoDriveAccess();
+    }
+  }
   setSetting('googleEmail', res.data.user.email);
   return res.data.user.email;
 }

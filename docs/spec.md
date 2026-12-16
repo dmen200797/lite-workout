@@ -177,6 +177,7 @@ Quy tắc `v0.7` (chốt 2026-12-16):
 - Tự sao lưu sau khi lưu buổi tập, và khi mở hoặc quay lại app nếu bản gần nhất cũ hơn 24 giờ. Chỉ tải lên khi đã đăng nhập, máy có ít nhất một buổi đã lưu, và mã băm SHA-256 của dữ liệu khác lần tải lên trước. Không dùng việc chạy nền của Android. Lỗi (mất mạng...) thì bỏ qua, lần sau thử lại.
 - "Sao lưu ngay" luôn tải lên và báo kết quả hoặc lỗi. Sau mỗi lần tải lên xóa bản cũ, giữ 10 bản mới nhất.
 - "Khôi phục từ bản sao lưu" hiện danh sách bản trên Drive theo giờ; chọn một bản thì tải về rồi đi qua cùng hộp xác nhận, chặn khi đang tập dở và bản an toàn như nhập file.
+- Màn xin quyền của Google để trống ô quyền Drive. Đăng nhập mà không tick thì app xin lại một lần; vẫn thiếu thì đăng xuất và báo cần tick ô đó (`v0.7.1`).
 - Đăng nhập trên máy chưa có buổi tập nào mà Drive đã có bản sao lưu thì hỏi khôi phục bản mới nhất.
 - Cài đặt có mục "Sao lưu Google Drive": dòng tài khoản (đăng nhập, hoặc email và chạm để đăng xuất), "Sao lưu ngay" kèm "Gần nhất: HH:MM d/M", "Khôi phục từ bản sao lưu". Hồ sơ hiện "Sao lưu gần nhất" hoặc "Chưa sao lưu lên Google Drive".
 
