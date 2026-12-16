@@ -87,7 +87,7 @@ function SummaryOf({ workout }: { workout: Workout }) {
                 </Text>
               ))}
             </View>
-            <MuscleMap levels={muscleLevels(done)} width={80} gap={12} vertical />
+            <MuscleMap levels={muscleLevels(done)} width={64} gap={8} vertical />
           </View>
         )}
         {records.length > 0 && (
