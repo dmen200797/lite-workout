@@ -6,8 +6,10 @@ import { db } from '../db';
 import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
+import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
+import type { ProfileWorkout } from './profile.ts';
 import { type Metric, newRecords, recordCounts } from './records.ts';
 import { finishPlan, toggleSet } from './sets.ts';
 import { workoutTotals } from './volume.ts';
@@ -43,6 +45,10 @@ export function setSetting(key: string, value: string) {
 
 export function defaultRest(): number {
   return Number(getSetting('restSeconds') ?? DEFAULT_REST);
+}
+
+export function barKg(): number {
+  return Number(getSetting('barKg') ?? BAR_KG);
 }
 
 export function activeWorkout(): Workout | undefined {
@@ -279,14 +285,15 @@ export function deleteWorkout(id: string) {
 export type HistoryEntry = { workout: Workout; items: { exercise: Exercise; doneSets: number }[]; volume: number; doneSets: number; records: number };
 
 // shortcut: nạp toàn bộ lịch sử một lần; phân trang khi số buổi lên tới vài nghìn và danh sách chậm.
-export function historyEntries(): HistoryEntry[] {
+// Các buổi đã lưu (mới trước) và bài của từng buổi kèm set đã xong, cho Lịch sử và Hồ sơ.
+function doneWorkouts() {
   const done = db
     .select()
     .from(workouts)
     .where(and(eq(workouts.status, 'done'), isNull(workouts.deletedAt)))
     .orderBy(desc(workouts.startedAt))
     .all();
-  if (done.length === 0) return [];
+  if (done.length === 0) return { done, byWorkout: new Map<string, Map<string, { exercise: Exercise; sets: SetRow[] }>>() };
   const rows = db
     .select({ workoutId: workoutExercises.workoutId, weId: workoutExercises.id, exercise: exercises, set: sets })
     .from(sets)
@@ -310,6 +317,11 @@ export function historyEntries(): HistoryEntry[] {
     if (!item) items.set(r.weId, (item = { exercise: r.exercise, sets: [] }));
     item.sets.push(r.set);
   }
+  return { done, byWorkout };
+}
+
+export function historyEntries(): HistoryEntry[] {
+  const { done, byWorkout } = doneWorkouts();
   // Số kỷ lục mỗi buổi: theo từng bài, mỗi buổi so với các buổi bắt đầu trước nó, như recordBadges.
   const perExercise = new Map<string, { exercise: Exercise; workoutIds: string[]; past: PastWorkout[] }>();
   for (const w of [...done].reverse()) {
@@ -328,6 +340,11 @@ export function historyEntries(): HistoryEntry[] {
     const items = [...(byWorkout.get(workout.id)?.values() ?? [])];
     return { workout, items: items.map((i) => ({ exercise: i.exercise, doneSets: i.sets.length })), ...workoutTotals(items), records: records.get(workout.id) ?? 0 };
   });
+}
+
+export function profileWorkouts(): ProfileWorkout<Exercise>[] {
+  const { done, byWorkout } = doneWorkouts();
+  return done.map((w) => ({ name: w.name, startedAt: w.startedAt, endedAt: w.endedAt ?? w.startedAt, items: [...(byWorkout.get(w.id)?.values() ?? [])] }));
 }
 
 // Routine

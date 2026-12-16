@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
-import { Button, colors, IconButton, num, Row, Screen, Sheet, styles } from '../ui';
+import { Button, colors, IconButton, Row, Screen, Sheet, Stepper, styles } from '../ui';
 import { formatClock } from '../workout/input';
 import { resolveRestSeconds } from '../workout/rest';
 import {
@@ -99,18 +99,5 @@ function RowEditor({ row, onClose }: { row: RoutineRow; onClose: () => void }) {
         }}
       />
     </Sheet>
-  );
-}
-
-function Stepper({ label, value, onMinus, onPlus }: { label: string; value: string; onMinus: () => void; onPlus: () => void }) {
-  return (
-    <View style={{ paddingVertical: 8 }}>
-      <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center' }}>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <Button label="−" onPress={onMinus} style={{ minWidth: 56 }} />
-        <Text style={[{ color: colors.text, fontSize: 30, fontWeight: '600', minWidth: 90, textAlign: 'center' }, num]}>{value}</Text>
-        <Button label="+" onPress={onPlus} style={{ minWidth: 56 }} />
-      </View>
-    </View>
   );
 }

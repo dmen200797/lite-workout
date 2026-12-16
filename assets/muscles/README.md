@@ -7,4 +7,6 @@ Giấy phép: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). B
 Các file PNG là ảnh dựng từ mô hình này (`node scripts/render-muscles.mjs`), cùng giấy phép CC BY-SA 4.0. App phải hiện dòng ghi nguồn ở màn dùng hình.
 
 - `front.png`, `back.png`: ảnh xám nền trong suốt, 400×880.
-- `front-<nhóm>.png`, `back-<nhóm>.png`: mặt nạ xám của từng nhóm cơ (trắng = tô). Tên nhóm trùng khóa trong `src/db/catalog.ts`. Tô bằng chế độ hòa trộn multiply.
+- `front-<nhóm>.png`, `back-<nhóm>.png`: mặt nạ từng nhóm cơ, màu trắng, độ trong suốt là độ phủ. Tên nhóm trùng khóa trong `src/db/catalog.ts`.
+- `front-body.png`, `back-body.png`: bóng người trắng; `front-shade.png`, `back-shade.png`: lớp đen, độ đục bằng phần tối của ảnh xám.
+- App tô bằng `tintColor`: body (màu da), các nhóm cơ (màu theo mức), rồi shade phủ trên cùng; kết quả bằng hòa trộn multiply của bản thiết kế.

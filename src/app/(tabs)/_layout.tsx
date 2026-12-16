@@ -4,7 +4,7 @@ const tabs = [
   { name: 'index', label: 'Bắt đầu tập', icon: 'fitness_center' },
   { name: 'history', label: 'Lịch sử', icon: 'history' },
   { name: 'exercises', label: 'Bài tập', icon: 'list' },
-  { name: 'settings', label: 'Cài đặt', icon: 'settings' },
+  { name: 'profile', label: 'Hồ sơ', icon: 'person' },
 ] as const;
 
 export default function TabsLayout() {

@@ -104,16 +104,21 @@ for (const [view, side] of [['front', frontSign], ['back', -frontSign]]) {
     for (const j of [i - r, i + r, i - r * w, i + r * w, i - r * w - r, i - r * w + r, i + r * w - r, i + r * w + r]) if (hit[j]) occ += Math.min(1, Math.max(0, (depth[j] - depth[i]) / unit));
     shade[i] *= 1 - Math.min(0.45, (occ / 8) * 0.9);
   }
-  const rgba = Buffer.alloc(W * H * 4), masks = keys.map(() => Buffer.alloc(W * H));
+  // App không có chế độ hòa trộn multiply nên dựng thêm: body (bóng trắng, tô màu da bằng tintColor), mặt nạ nhóm cơ dạng trắng + alpha,
+  // shade (đen, alpha = 1 - độ sáng) phủ lên trên cùng; chồng ba lớp này cho kết quả bằng multiply.
+  const rgba = Buffer.alloc(W * H * 4), masks = keys.map(() => Buffer.alloc(W * H * 2)), body = Buffer.alloc(W * H * 2), shadeImg = Buffer.alloc(W * H * 2);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let sum = 0, n = 0; const cover = new Array(keys.length + 1).fill(0);
     for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++) { const i = (y * S + dy) * w + x * S + dx; if (hit[i]) { sum += shade[i]; n++; cover[id[i]]++; } }
     const o = (y * W + x) * 4, g = n ? sum / n : 0;
     rgba[o] = Math.round(g * 232); rgba[o + 1] = Math.round(g * 236); rgba[o + 2] = Math.round(g * 246); rgba[o + 3] = Math.round((n / (S * S)) * 255);
-    for (let k = 0; k < keys.length; k++) masks[k][y * W + x] = Math.round((cover[k + 1] / (S * S)) * 255);
+    const p = (y * W + x) * 2, alpha = n / (S * S);
+    body[p] = 255; body[p + 1] = Math.round(alpha * 255);
+    shadeImg[p] = 0; shadeImg[p + 1] = Math.round(alpha * (1 - g) * 255);
+    for (let k = 0; k < keys.length; k++) { masks[k][p] = 255; masks[k][p + 1] = Math.round((cover[k + 1] / (S * S)) * 255); }
   }
-  let total = png(`../assets/muscles/${view}.png`, W, H, 4, rgba);
+  let total = png(`../assets/muscles/${view}.png`, W, H, 4, rgba) + png(`../assets/muscles/${view}-body.png`, W, H, 2, body) + png(`../assets/muscles/${view}-shade.png`, W, H, 2, shadeImg);
   const used = [];
-  keys.forEach((k, i) => { if (masks[i].reduce((a, v) => a + (v > 127), 0) > 150) { total += png(`../assets/muscles/${view}-${k}.png`, W, H, 1, masks[i]); used.push(k); } });
+  keys.forEach((k, i) => { if (masks[i].reduce((a, v, j) => a + (j % 2 === 1 && v > 127), 0) > 150) { total += png(`../assets/muscles/${view}-${k}.png`, W, H, 2, masks[i]); used.push(k); } });
   console.log(view, used.join(','), Math.round(total / 1024) + ' KB');
 }

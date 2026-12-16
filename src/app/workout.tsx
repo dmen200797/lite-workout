@@ -16,6 +16,7 @@ import { noRest, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
 import {
   activeWorkout,
+  barKg,
   addSet,
   exerciseTitle,
   deleteSet,
@@ -279,7 +280,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
           label={`${exerciseTitle(focusedItem.item.exercise)}, set ${setMarks(focusedItem.item.sets.map((s) => s.setType))[focusedItem.index]}`}
           sign={focusedItem.item.exercise.type === 'bodyweight' && focus.field === 'kg'}
           nextLabel={columns(focusedItem.item)[0]?.field === focus.field ? 'Tiếp' : 'Xong'}
-          plates={focusedItem.item.exercise.equipment === 'barbell' && focus.field === 'kg' && parseKg(focus.text) !== null ? platesText(parseKg(focus.text)!) : undefined}
+          plates={focusedItem.item.exercise.equipment === 'barbell' && focus.field === 'kg' && parseKg(focus.text) !== null ? platesText(parseKg(focus.text)!, barKg()) : undefined}
           onKey={onKey}
           onNext={onNext}
           onHide={() => setFocus(null)}

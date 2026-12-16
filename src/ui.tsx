@@ -29,9 +29,9 @@ export const colors = {
 // shortcut: font hệ thống thay vì Barlow Semi Condensed/Be Vietnam Pro của bản thiết kế; nạp font khi cần đúng thiết kế hơn.
 export const num: TextStyle = { fontVariant: ['tabular-nums'] };
 
-export function Screen({ title, children, back, right }: { title: string; children?: ReactNode; back?: boolean; right?: ReactNode }) {
+export function Screen({ title, children, back, right, bg }: { title: string; children?: ReactNode; back?: boolean; right?: ReactNode; bg?: string }) {
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={[styles.screen, bg !== undefined && { backgroundColor: bg }]} edges={['top']}>
       <View style={styles.header}>
         {back && <IconButton label="Quay lại" glyph="‹" onPress={() => router.back()} />}
         <Text accessibilityRole="header" style={[styles.title, back && { fontSize: 20 }]} numberOfLines={1}>
@@ -93,16 +93,28 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
 }
 
 // Thanh chọn liền khối, ví dụ Danh sách / Lịch tháng.
-export function Segmented<T extends string>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  bg = colors.surface,
+  activeBg = colors.field,
+}: {
+  options: [T, string][];
+  value: T;
+  onChange: (v: T) => void;
+  bg?: string;
+  activeBg?: string;
+}) {
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 10, padding: 3 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: bg, borderRadius: 10, padding: 3 }}>
       {options.map(([v, label]) => (
         <Pressable
           key={v}
           accessibilityRole="button"
           accessibilityState={{ selected: v === value }}
           onPress={() => onChange(v)}
-          style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v === value ? colors.field : 'transparent' }}
+          style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v === value ? activeBg : 'transparent' }}
         >
           <Text style={{ color: v === value ? colors.text : colors.muted, fontSize: 13, fontWeight: '600' }}>{label}</Text>
         </Pressable>
@@ -168,6 +180,20 @@ export function Row({ title, subtitle, onPress, right }: { title: string; subtit
       </View>
       {right}
     </Pressable>
+  );
+}
+
+// Chỉnh một giá trị bằng nút − và +, dùng trong bảng trượt.
+export function Stepper({ label, value, onMinus, onPlus }: { label: string; value: string; onMinus: () => void; onPlus: () => void }) {
+  return (
+    <View style={{ paddingVertical: 8 }}>
+      <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center' }}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+        <Button label="−" onPress={onMinus} style={{ minWidth: 56 }} />
+        <Text style={[{ color: colors.text, fontSize: 30, fontWeight: '600', minWidth: 90, textAlign: 'center' }, num]}>{value}</Text>
+        <Button label="+" onPress={onPlus} style={{ minWidth: 56 }} />
+      </View>
+    </View>
   );
 }
 
