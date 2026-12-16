@@ -4,15 +4,13 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { muscles } from '../../db/catalog';
-import { colors, IconButton, num, Screen, Segmented } from '../../ui';
+import { colors, IconButton, navy, num, Screen, Segmented } from '../../ui';
 import { durationLabel } from '../../workout/history';
 import { formatKg } from '../../workout/input';
 import { levelColors, MuscleMap, untrainedColor } from '../../workout/MuscleMap';
 import { type Group, groupSets, muscleLevels, type Period, periodStats, periodWorkouts, weeklyStats } from '../../workout/profile';
 import { exerciseTitle, profileWorkouts, useQuery } from '../../workout/store';
 
-// Màu riêng của màn Hồ sơ theo bản thiết kế (nền xanh đậm).
-const navy = { bg: '#020716', card: '#07102A', line: '#16213F', active: '#1B2C55', picked: '#14264D', muted: '#9AA6BF', bar: '#26365C', barNow: '#1E90FF', spoke: '#25324F', fill: '#0A3A72', number: '#3B9BFF' };
 
 const periodTitle: Record<Exclude<Period, 'last'>, string> = { '7d': '7 ngày qua', '28d': '4 tuần qua' };
 
@@ -83,7 +81,7 @@ export default function Profile() {
         </Card>
         <Card>
           <Heading>Số set theo nhóm cơ</Heading>
-          <Fan totals={groupSets(stats.exercises)} />
+          <Radar totals={groupSets(stats.exercises)} />
         </Card>
         <Card gap={0}>
           <Heading>Bài đã tập</Heading>
@@ -147,40 +145,46 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-// Biểu đồ quạt: mỗi nhóm một cánh rộng 40°, bán kính theo số set so với nhóm nhiều nhất.
-const fan: [Group, string, number][] = [
+// Biểu đồ mạng nhện: lưới lục giác 5 vòng, mỗi đỉnh một nhóm; đỉnh xa tâm nhất là nhóm nhiều set nhất.
+const axes: [Group, string, number][] = [
   ['back', 'Lưng', 120],
-  ['legs', 'Chân', 60],
-  ['chest', 'Ngực', 0],
-  ['arms', 'Tay', -60],
-  ['core', 'Core', -120],
-  ['shoulders', 'Vai', 180],
+  ['chest', 'Ngực', 60],
+  ['core', 'Core', 0],
+  ['shoulders', 'Vai', -60],
+  ['arms', 'Tay', -120],
+  ['legs', 'Chân', 180],
 ];
 const CX = 170;
 const CY = 130;
 const R = 92;
 const point = (deg: number, r: number) => [CX + r * Math.cos((deg * Math.PI) / 180), CY - r * Math.sin((deg * Math.PI) / 180)];
+const polygon = (r: (deg: number) => number) => axes.map(([, , deg], i) => `${i ? 'L' : 'M'}${point(deg, r(deg)).join(' ')}`).join('') + 'Z';
 
-function Fan({ totals }: { totals: Record<Group, number> }) {
+function Radar({ totals }: { totals: Record<Group, number> }) {
   const top = Math.max(1, ...Object.values(totals));
-  const label = fan.map(([g, name]) => `${name.toLowerCase()} ${formatKg(totals[g])}`).join(', ');
+  const label = axes.map(([g, name]) => `${name.toLowerCase()} ${formatKg(totals[g])}`).join(', ');
+  const value = new Map(axes.map(([g, , deg]) => [deg, (totals[g] / top) * R]));
   return (
     <View accessible accessibilityLabel={`Số set theo nhóm cơ: ${label}`} style={{ width: '100%', aspectRatio: 340 / 260 }}>
       <Svg width="100%" height="100%" viewBox="0 0 340 260">
-        {fan.map(([g, name, deg]) => {
-          const r = (totals[g] / top) * R;
-          const [x1, y1] = point(deg + 20, r);
-          const [x2, y2] = point(deg - 20, r);
-          const [sx, sy] = point(deg, R);
-          const [lx, ly] = point(deg, 116);
+        {[1, 2, 3, 4, 5].map((ring) => (
+          <Path key={ring} d={polygon(() => (R * ring) / 5)} fill="none" stroke={navy.spoke} strokeWidth={1.5} />
+        ))}
+        {axes.map(([g, , deg]) => {
+          const [x, y] = point(deg, R);
+          return <Line key={g} x1={CX} y1={CY} x2={x} y2={y} stroke={navy.spoke} strokeWidth={1.5} />;
+        })}
+        <Path d={polygon((deg) => value.get(deg)!)} fill={navy.barNow} fillOpacity={0.3} stroke={navy.barNow} strokeWidth={2.5} strokeLinejoin="round" />
+        {axes.map(([g, name, deg]) => {
+          const [x, y] = point(deg, R + 22);
+          const anchor = deg === 0 ? 'start' : deg === 180 ? 'end' : 'middle';
+          const dx = deg === 0 ? -6 : deg === 180 ? 6 : 0;
           return (
             <G key={g}>
-              <Line x1={CX} y1={CY} x2={sx} y2={sy} stroke={navy.spoke} />
-              {r > 0 && <Path d={`M${CX} ${CY}L${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}Z`} fill={navy.fill} stroke={navy.barNow} strokeWidth={2.5} strokeLinejoin="round" />}
-              <SvgText x={lx} y={ly - 2} textAnchor="middle" fontSize={13} fill={navy.muted}>
+              <SvgText x={x + dx} y={y - 2} textAnchor={anchor} fontSize={13} fill={navy.muted}>
                 {name}
               </SvgText>
-              <SvgText x={lx} y={ly + 14} textAnchor="middle" fontSize={15} fontWeight="700" fill={colors.text}>
+              <SvgText x={x + dx} y={y + 14} textAnchor={anchor} fontSize={14} fontWeight="700" fill={colors.text}>
                 {formatKg(totals[g])}
               </SvgText>
             </G>

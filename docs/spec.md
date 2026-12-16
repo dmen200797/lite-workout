@@ -71,7 +71,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Đánh dấu hoàn thành set thì tự chạy đồng hồ nghỉ theo bài (mặc định 90 giây), cộng hoặc trừ 15 giây, bỏ qua.
 - Công cụ tính đĩa cho bài barbell: nhập tổng kg, hiện số đĩa mỗi bên.
 - Huy hiệu khi lập kỷ lục mới ngay trong buổi tập.
-- Kết thúc buổi: xem tóm tắt (thời lượng, tổng khối lượng, số set, kỷ lục mới), lưu; hoặc hủy buổi.
+- Kết thúc buổi: xem tóm tắt (thời lượng, tổng khối lượng, số set, kỷ lục mới), lưu; hoặc hủy buổi. Tóm tắt có thẻ tên buổi, các bài theo thứ tự đã tập kèm số set (không tính khởi động) và hình người mặt trước, mặt sau tô nhóm cơ như màn Hồ sơ (Sửa 2026-12-16).
 
 **Yêu cầu chạy nền (bắt buộc)**
 
@@ -134,9 +134,9 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Tổng quan: số buổi tập mỗi tuần, tổng khối lượng mỗi tuần.
 - Tổng quan theo kỳ (buổi gần nhất, 7 ngày, 4 tuần): thời lượng, tổng khối lượng, số set, và:
   - Bản đồ nhóm cơ (hình người mặt trước và mặt sau, tự vẽ), 4 mức đậm nhạt và màu xám cho nhóm chưa tập.
-  - Biểu đồ quạt số set theo 6 nhóm: Lưng (lưng xô, lưng dưới, cầu vai), Chân (đùi, mông, bắp chân), Ngực, Vai, Tay (tay trước, tay sau, cẳng tay), Core (bụng).
+  - Biểu đồ mạng nhện (lưới lục giác) số set theo 6 nhóm: Lưng (lưng xô, lưng dưới, cầu vai), Chân (đùi, mông, bắp chân), Ngực, Vai, Tay (tay trước, tay sau, cẳng tay), Core (bụng).
   - Danh sách bài đã tập kèm số set và hình nhóm cơ của từng bài; chạm một bài thì bản đồ lớn chỉ tô nhóm cơ của bài đó.
-- Cách tính điểm nhóm cơ: mỗi set đã hoàn thành (không tính khởi động) cho cơ chính 1 điểm, cơ phụ 0,5 điểm. Biểu đồ quạt tính mỗi set một lần cho mỗi nhóm: 1 nếu cơ chính thuộc nhóm, 0,5 nếu chỉ cơ phụ thuộc nhóm. Độ đậm = điểm so với nhóm cơ cao nhất trong kỳ, chia 4 mức đều, làm tròn lên.
+- Cách tính điểm nhóm cơ: mỗi set đã hoàn thành (không tính khởi động) cho cơ chính 1 điểm, cơ phụ 0,5 điểm. Biểu đồ mạng nhện tính mỗi set một lần cho mỗi nhóm: 1 nếu cơ chính thuộc nhóm, 0,5 nếu chỉ cơ phụ thuộc nhóm. Độ đậm = điểm so với nhóm cơ cao nhất trong kỳ, chia 4 mức đều, làm tròn lên.
 
 **Thống kê, kỷ lục, công cụ tính đĩa: quy tắc chi tiết (chốt 2026-12-16)**
 
@@ -146,7 +146,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Màn chi tiết bài có ba thẻ Biểu đồ, Kỷ lục, Lịch sử. Biểu đồ mỗi buổi một cột (set tốt nhất của buổi), chip chỉ số theo kỷ lục của loại bài (một chỉ số thì ẩn chip), khoảng 3 tháng (mặc định), 1 năm, tất cả, có chênh lệch so với buổi trước. Kỷ lục ghi kèm set lập kỷ lục.
 - Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa; hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
 - Màn Hồ sơ ở bản sau (`v0.5.x`): tab Cài đặt thành Hồ sơ, Cài đặt mở bằng bánh răng; tuần tính từ thứ Hai, biểu đồ tuần 6 tuần gần nhất, cột cuối là tuần đang dở.
-- Kỳ "7 ngày" và "4 tuần" tính lùi 7 và 28 ngày từ lúc mở màn; "Buổi gần nhất" là buổi đã lưu mới nhất. Bài đã tập xếp theo số set giảm dần; chạm lại bài đang chọn thì bỏ chọn. Biểu đồ quạt vẽ bằng react-native-svg. Dòng "Sao lưu gần nhất" ẩn đến giai đoạn 5 (chốt 2026-12-16).
+- Kỳ "7 ngày" và "4 tuần" tính lùi 7 và 28 ngày từ lúc mở màn; "Buổi gần nhất" là buổi đã lưu mới nhất. Bài đã tập xếp theo số set giảm dần; chạm lại bài đang chọn thì bỏ chọn. Biểu đồ mạng nhện vẽ bằng react-native-svg, thứ tự đỉnh Lưng, Ngực, Core, Vai, Tay, Chân, ghi số set dưới tên nhóm (Sửa 2026-12-16: thay biểu đồ quạt). Dòng "Sao lưu gần nhất" ẩn đến giai đoạn 5 (chốt 2026-12-16).
 - Cài đặt ở `v0.5.x`: khối lượng đòn barbell (mặc định 20 kg, dùng cho công cụ tính đĩa), thời gian nghỉ mặc định (90 giây), mở màn cấp quyền thông báo. Đăng nhập Google và sao lưu ở giai đoạn 5.
 
 ## Sao lưu cloud

@@ -2,8 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { Button, colors, Medal, num, Screen, styles } from '../ui';
+import { Button, colors, Medal, navy, num, Screen, styles } from '../ui';
 import { formatClock } from '../workout/input';
+import { MuscleMap } from '../workout/MuscleMap';
+import { muscleLevels } from '../workout/profile';
 import { confirmCancel } from '../workout/confirm';
 import { recordParts } from '../workout/records';
 import { clearWorkoutNotifications } from '../workout/notify';
@@ -24,7 +26,7 @@ import {
 } from '../workout/store';
 import { workoutTotals } from '../workout/volume';
 
-// Kết thúc buổi: thời lượng, khối lượng, số set, kỷ lục mới; lưu hoặc hủy.
+// Kết thúc buổi: thời lượng, khối lượng, số set, bài và nhóm cơ đã tập, kỷ lục mới; lưu hoặc hủy.
 export default function Summary() {
   const workout = useQuery(activeWorkout);
   if (!workout) return null;
@@ -35,6 +37,8 @@ function SummaryOf({ workout }: { workout: Workout }) {
   const items = useQuery(() => workoutItems(workout), [workout]);
   const [now] = useState(Date.now());
   const totals = workoutTotals(items);
+  // Bài theo thứ tự đã tập, số set không tính khởi động (như màn Hồ sơ).
+  const done = items.map((i) => ({ exercise: i.exercise, sets: i.sets.filter((s) => s.completed && s.setType !== 'warmup').length })).filter((e) => e.sets > 0);
   const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
   const records = items.flatMap((item, i) =>
     item.sets.flatMap((set, j) => recordParts(badges[i][j], set, item.exercise).map(([label, value]) => ({ key: set.id + label, title: exerciseTitle(item.exercise), label, value }))),
@@ -72,6 +76,20 @@ function SummaryOf({ workout }: { workout: Workout }) {
           <Stat value={Math.round(totals.volume).toLocaleString('vi-VN')} label="Khối lượng (kg)" />
           <Stat value={String(totals.doneSets)} label="Set" />
         </View>
+        {done.length > 0 && (
+          <View style={{ flexDirection: 'row', gap: 12, backgroundColor: navy.card, borderColor: navy.line, borderWidth: 1, borderRadius: 20, padding: 16, marginBottom: 20 }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700', marginBottom: 4 }}>{workout.name}</Text>
+              {done.map(({ exercise, sets }, n) => (
+                <Text key={n} style={{ color: colors.text, fontSize: 15 }}>
+                  <Text style={[{ color: navy.number, fontWeight: '700' }, num]}>{sets}× </Text>
+                  {exerciseTitle(exercise)}
+                </Text>
+              ))}
+            </View>
+            <MuscleMap levels={muscleLevels(done)} width={80} gap={12} vertical />
+          </View>
+        )}
         {records.length > 0 && (
           <View style={{ backgroundColor: colors.warnCard, borderColor: colors.warnLine, borderWidth: 1, borderRadius: 12, padding: 14, gap: 8, marginBottom: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

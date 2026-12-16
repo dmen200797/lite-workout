@@ -53,9 +53,9 @@ export const levelColors: Record<Level, string> = { 1: '#A9D0FF', 2: '#6AAEFF', 
 export const untrainedColor = '#D5DAE4';
 const skin = '#E8ECF6';
 
-export function MuscleMap({ levels, width, gap = 8 }: { levels: Partial<Record<Muscle, Level>>; width: number; gap?: number }) {
+export function MuscleMap({ levels, width, gap = 8, vertical }: { levels: Partial<Record<Muscle, Level>>; width: number; gap?: number; vertical?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap }}>
+    <View style={{ flexDirection: vertical ? 'column' : 'row', justifyContent: 'center', gap }}>
       <Figure view="front" levels={levels} width={width} />
       <Figure view="back" levels={levels} width={width} />
     </View>

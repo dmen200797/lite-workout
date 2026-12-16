@@ -27,6 +27,9 @@ export const colors = {
 };
 
 // shortcut: font hệ thống thay vì Barlow Semi Condensed/Be Vietnam Pro của bản thiết kế; nạp font khi cần đúng thiết kế hơn.
+// Màu xanh đậm của màn Hồ sơ và thẻ thống kê buổi, theo bản thiết kế.
+export const navy = { bg: '#020716', card: '#07102A', line: '#16213F', active: '#1B2C55', picked: '#14264D', muted: '#9AA6BF', bar: '#26365C', barNow: '#1E90FF', spoke: '#25324F', fill: '#0A3A72', number: '#3B9BFF' };
+
 export const num: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export function Screen({ title, children, back, right, bg }: { title: string; children?: ReactNode; back?: boolean; right?: ReactNode; bg?: string }) {
