@@ -113,7 +113,8 @@ function Month({ entries }: { entries: HistoryEntry[] }) {
               onPress={() => setDay(selected ? null : d)}
               style={{ width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center', gap: 2 }}
             >
-              <View style={{ width: 32, height: 32, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accent : 'transparent' }}>
+              {/* collapsable={false}: View nền trong suốt bị gộp mất trên Android; khi đổi sang có màu thì mất bo tròn, hiện hình vuông. */}
+              <View collapsable={false} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accent : 'transparent' }}>
                 <Text
                   style={[
                     {
@@ -127,7 +128,7 @@ function Month({ entries }: { entries: HistoryEntry[] }) {
                   {d}
                 </Text>
               </View>
-              <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: days.has(d) ? colors.accent : 'transparent' }} />
+              <View collapsable={false} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: days.has(d) ? colors.accent : 'transparent' }} />
             </Pressable>
           );
         })}
