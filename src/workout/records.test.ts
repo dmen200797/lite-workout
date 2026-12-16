@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { PastWorkout, PrevSet } from './previous.ts';
-import { chartPoints, exerciseRecords, formatMetric, newRecords, recordsText } from './records.ts';
+import { chartPoints, exerciseRecords, formatMetric, newRecords, recordCounts, recordParts } from './records.ts';
 
 const set = (weightKg: number | null, reps: number | null, setType: PrevSet['setType'] = 'normal'): PrevSet => ({ setType, weightKg, reps, durationSec: null, distanceM: null });
 const day = (d: number, ...sets: PrevSet[]): PastWorkout => ({ routineId: null, endedAt: Date.UTC(2026, 11, d), sets });
@@ -116,6 +116,14 @@ test('hiển thị giá trị kỷ lục theo đơn vị của chỉ số', () =
   assert.equal(formatMetric('distance', 5000), '5,0 km');
 });
 
-test('dòng huy hiệu gộp mọi kỷ lục của set', () => {
-  assert.equal(recordsText(['heaviest', 'oneRm'], set(72.5, 8), barbell), 'Tạ nặng nhất 72,5 kg, 1RM ước tính 91,8 kg');
+test('huy hiệu của set: tên và giá trị từng kỷ lục', () => {
+  assert.deepEqual(recordParts(['heaviest', 'oneRm'], set(72.5, 8), barbell), [
+    ['Tạ nặng nhất', '72,5 kg'],
+    ['1RM ước tính', '91,8 kg'],
+  ]);
+});
+
+test('số kỷ lục mỗi buổi so với các buổi trước nó; buổi đầu không có', () => {
+  const workouts = [day(3, set(60, 10)), day(10, set(70, 8)), day(12, set(72.5, 8), set(50, 5, 'warmup'))];
+  assert.deepEqual(recordCounts(workouts, barbell), [0, 2, 2]);
 });

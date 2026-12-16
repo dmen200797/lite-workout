@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 
 import { equipment, muscles } from '../../db/catalog';
-import { Button, Chip, colors, num, Screen } from '../../ui';
+import { Button, Chip, colors, num, Screen, Segmented } from '../../ui';
 import { previousLabel } from '../../workout/previous';
 import { chartPoints, type ChartRange, exerciseRecords, formatMetric, type Metric, metricLabels, metricsFor } from '../../workout/records';
 import { setMarks } from '../../workout/sets';
@@ -46,12 +46,15 @@ export default function ExerciseDetail() {
           {equipment[exercise.equipment]}, {muscles[exercise.primaryMuscle]}
           {secondary ? `, phụ: ${secondary}` : ''}
         </Text>
-        {/* shortcut: dùng Chip thay cho thanh chọn liền khối của bản thiết kế. */}
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          <Chip label="Biểu đồ" active={tab === 'chart'} onPress={() => setTab('chart')} />
-          <Chip label="Kỷ lục" active={tab === 'records'} onPress={() => setTab('records')} />
-          <Chip label="Lịch sử" active={tab === 'history'} onPress={() => setTab('history')} />
-        </View>
+        <Segmented
+          options={[
+            ['chart', 'Biểu đồ'],
+            ['records', 'Kỷ lục'],
+            ['history', 'Lịch sử'],
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
 
         {tab === 'chart' && (
           <>

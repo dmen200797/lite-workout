@@ -8,7 +8,7 @@ import { exercises, routineExercises, routines, sets, settings, workoutExercises
 import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
-import { type Metric, newRecords } from './records.ts';
+import { type Metric, newRecords, recordCounts } from './records.ts';
 import { finishPlan, toggleSet } from './sets.ts';
 import { workoutTotals } from './volume.ts';
 
@@ -276,7 +276,7 @@ export function deleteWorkout(id: string) {
 
 // Lịch sử
 
-export type HistoryEntry = { workout: Workout; items: { exercise: Exercise; doneSets: number }[]; volume: number; doneSets: number };
+export type HistoryEntry = { workout: Workout; items: { exercise: Exercise; doneSets: number }[]; volume: number; doneSets: number; records: number };
 
 // shortcut: nạp toàn bộ lịch sử một lần; phân trang khi số buổi lên tới vài nghìn và danh sách chậm.
 export function historyEntries(): HistoryEntry[] {
@@ -310,9 +310,23 @@ export function historyEntries(): HistoryEntry[] {
     if (!item) items.set(r.weId, (item = { exercise: r.exercise, sets: [] }));
     item.sets.push(r.set);
   }
+  // Số kỷ lục mỗi buổi: theo từng bài, mỗi buổi so với các buổi bắt đầu trước nó, như recordBadges.
+  const perExercise = new Map<string, { exercise: Exercise; workoutIds: string[]; past: PastWorkout[] }>();
+  for (const w of [...done].reverse()) {
+    for (const i of byWorkout.get(w.id)?.values() ?? []) {
+      let e = perExercise.get(i.exercise.id);
+      if (!e) perExercise.set(i.exercise.id, (e = { exercise: i.exercise, workoutIds: [], past: [] }));
+      e.workoutIds.push(w.id);
+      e.past.push({ routineId: w.routineId, endedAt: w.endedAt ?? 0, sets: i.sets });
+    }
+  }
+  const records = new Map<string, number>();
+  for (const e of perExercise.values()) {
+    recordCounts(e.past, e.exercise).forEach((n, k) => records.set(e.workoutIds[k], (records.get(e.workoutIds[k]) ?? 0) + n));
+  }
   return done.map((workout) => {
     const items = [...(byWorkout.get(workout.id)?.values() ?? [])];
-    return { workout, items: items.map((i) => ({ exercise: i.exercise, doneSets: i.sets.length })), ...workoutTotals(items) };
+    return { workout, items: items.map((i) => ({ exercise: i.exercise, doneSets: i.sets.length })), ...workoutTotals(items), records: records.get(workout.id) ?? 0 };
   });
 }
 

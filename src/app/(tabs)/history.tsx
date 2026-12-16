@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { Chip, colors, IconButton, num, Screen } from '../../ui';
+import { colors, IconButton, num, RecordChip, Screen, Segmented } from '../../ui';
 import { durationLabel, shortDate, trainedDays } from '../../workout/history';
 import { exerciseTitle, type HistoryEntry, historyEntries, useQuery } from '../../workout/store';
 
@@ -13,9 +13,15 @@ export default function History() {
   const [view, setView] = useState<'list' | 'month'>('list');
   return (
     <Screen title="Lịch sử">
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
-        <Chip label="Danh sách" active={view === 'list'} onPress={() => setView('list')} />
-        <Chip label="Lịch tháng" active={view === 'month'} onPress={() => setView('month')} />
+      <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+        <Segmented
+          options={[
+            ['list', 'Danh sách'],
+            ['month', 'Lịch tháng'],
+          ]}
+          value={view}
+          onChange={setView}
+        />
       </View>
       {view === 'list' ? <List entries={entries} /> : <Month entries={entries} />}
     </Screen>
@@ -24,7 +30,7 @@ export default function History() {
 
 function List({ entries }: { entries: HistoryEntry[] }) {
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 10 }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
       {entries.length === 0 && <Text style={{ color: colors.muted }}>Chưa có buổi tập nào được lưu.</Text>}
       {entries.map((e) => (
         <EntryCard key={e.workout.id} entry={e} />
@@ -33,23 +39,26 @@ function List({ entries }: { entries: HistoryEntry[] }) {
   );
 }
 
-function EntryCard({ entry: { workout, items, volume, doneSets } }: { entry: HistoryEntry }) {
+function EntryCard({ entry: { workout, items, volume, doneSets, records } }: { entry: HistoryEntry }) {
   const sec = Math.floor(((workout.endedAt ?? workout.startedAt) - workout.startedAt) / 1000);
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/workout-detail', params: { id: workout.id } })}
-      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 4, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: 12, padding: 14, gap: 8, opacity: pressed ? 0.7 : 1 })}
     >
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Text style={{ flex: 1, color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>
           {workout.name}
         </Text>
         <Text style={[{ color: colors.muted, fontSize: 13 }, num]}>{shortDate(workout.startedAt)}</Text>
       </View>
-      <Text style={[{ color: colors.muted, fontSize: 13 }, num]}>
-        {durationLabel(sec)}, {Math.round(volume).toLocaleString('vi-VN')} kg, {doneSets} set
-      </Text>
-      <Text style={{ color: colors.faint, fontSize: 13 }} numberOfLines={2}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+        <Text style={[{ color: colors.text, fontSize: 16, fontWeight: '600' }, num]}>
+          {durationLabel(sec)}, {Math.round(volume).toLocaleString('vi-VN')} kg, {doneSets} set
+        </Text>
+        {records > 0 && <RecordChip label="kỷ lục" value={String(records)} valueFirst />}
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={2}>
         {items.map((i) => `${i.doneSets} × ${exerciseTitle(i.exercise)}`).join(', ')}
       </Text>
     </Pressable>

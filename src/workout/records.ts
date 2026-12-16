@@ -107,7 +107,13 @@ export function newRecords(history: PastWorkout[], sets: (PrevSet & { completed:
   return result;
 }
 
-// Dòng huy hiệu, ví dụ "Tạ nặng nhất 72,5 kg, 1RM ước tính 91,8 kg".
-export function recordsText(metrics: Metric[], set: PrevSet, exercise: VolumeExercise): string {
-  return metrics.map((m) => `${metricLabels[m]} ${formatMetric(m, metricValue(set, m, exercise) ?? 0)}`).join(', ');
+// Số huy hiệu của từng buổi một bài (xếp theo lúc bắt đầu, tăng dần), mỗi buổi so với các buổi trước nó.
+// shortcut: tính lại kỷ lục từ đầu cho mỗi buổi (bình phương số buổi); làm dồn dần nếu Lịch sử chậm khi có vài nghìn buổi.
+export function recordCounts(workouts: PastWorkout[], exercise: VolumeExercise): number[] {
+  return workouts.map((w, i) => newRecords(workouts.slice(0, i), w.sets.map((s) => ({ ...s, completed: true })), exercise).flat().length);
+}
+
+// Tên và giá trị từng kỷ lục của set, ví dụ ["Tạ nặng nhất", "72,5 kg"].
+export function recordParts(metrics: Metric[], set: PrevSet, exercise: VolumeExercise): [string, string][] {
+  return metrics.map((m) => [metricLabels[m], formatMetric(m, metricValue(set, m, exercise) ?? 0)]);
 }

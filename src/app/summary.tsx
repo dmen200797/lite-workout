@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { Button, colors, num, Screen, styles } from '../ui';
+import { Button, colors, Medal, num, Screen, styles } from '../ui';
 import { formatClock } from '../workout/input';
 import { confirmCancel } from '../workout/confirm';
-import { recordsText } from '../workout/records';
+import { recordParts } from '../workout/records';
 import { clearWorkoutNotifications } from '../workout/notify';
 import { finishPlan } from '../workout/sets';
 import {
@@ -37,7 +37,7 @@ function SummaryOf({ workout }: { workout: Workout }) {
   const totals = workoutTotals(items);
   const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
   const records = items.flatMap((item, i) =>
-    item.sets.flatMap((set, j) => (badges[i][j].length ? [{ key: set.id, title: exerciseTitle(item.exercise), text: recordsText(badges[i][j], set, item.exercise) }] : [])),
+    item.sets.flatMap((set, j) => recordParts(badges[i][j], set, item.exercise).map(([label, value]) => ({ key: set.id + label, title: exerciseTitle(item.exercise), label, value }))),
   );
   const home = () => router.dismissTo('/');
 
@@ -73,12 +73,18 @@ function SummaryOf({ workout }: { workout: Workout }) {
           <Stat value={String(totals.doneSets)} label="Set" />
         </View>
         {records.length > 0 && (
-          <View style={{ gap: 6, paddingBottom: 20 }}>
-            <Text style={styles.label}>Kỷ lục mới</Text>
+          <View style={{ backgroundColor: colors.warnCard, borderColor: colors.warnLine, borderWidth: 1, borderRadius: 12, padding: 14, gap: 8, marginBottom: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Medal size={28} />
+              <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{records.length} kỷ lục mới</Text>
+            </View>
             {records.map((r) => (
-              <View key={r.key} style={{ backgroundColor: colors.warnBg, borderRadius: 12, padding: 12 }}>
-                <Text style={{ color: colors.yellow, fontWeight: '600' }}>★ {r.title}</Text>
-                <Text style={[{ color: colors.text }, num]}>{r.text}</Text>
+              <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 10, borderTopWidth: 1, borderTopColor: colors.warnBg, paddingTop: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '500' }}>{r.title}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>{r.label}</Text>
+                </View>
+                <Text style={[{ color: colors.yellow, fontSize: 20, fontWeight: '600' }, num]}>{r.value}</Text>
               </View>
             ))}
           </View>

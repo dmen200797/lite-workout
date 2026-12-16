@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Image, Modal, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Màu theo bản thiết kế (màu đĩa tạ thi đấu trên nền tối).
@@ -21,6 +21,9 @@ export const colors = {
   yellow: '#F5C518',
   red: '#FF6B6F',
   warnBg: '#2A2410',
+  warnLine: '#5C4710',
+  warnText: '#D9C27A',
+  warnCard: '#1A1810',
 };
 
 // shortcut: font hệ thống thay vì Barlow Semi Condensed/Be Vietnam Pro của bản thiết kế; nạp font khi cần đúng thiết kế hơn.
@@ -86,6 +89,54 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
     >
       <Text style={{ color: colors.text, fontSize: 13, fontWeight: '500' }}>{label}</Text>
     </Pressable>
+  );
+}
+
+// Thanh chọn liền khối, ví dụ Danh sách / Lịch tháng.
+export function Segmented<T extends string>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 10, padding: 3 }}>
+      {options.map(([v, label]) => (
+        <Pressable
+          key={v}
+          accessibilityRole="button"
+          accessibilityState={{ selected: v === value }}
+          onPress={() => onChange(v)}
+          style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v === value ? colors.field : 'transparent' }}
+        >
+          <Text style={{ color: v === value ? colors.text : colors.muted, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// Huy chương kỷ lục: ảnh nét trắng, tô vàng bằng tintColor.
+export function Medal({ size = 20 }: { size?: number }) {
+  return <Image source={require('../assets/medal.png')} style={{ width: size, height: size, tintColor: colors.yellow }} accessibilityElementsHidden importantForAccessibility="no" />;
+}
+
+// Viên kỷ lục: huy chương, tên chỉ số nhỏ, giá trị to. valueFirst cho dạng "2 kỷ lục".
+export function RecordChip({ label, value, valueFirst }: { label: string; value: string; valueFirst?: boolean }) {
+  const l = <Text style={{ color: colors.warnText, fontSize: 12, fontWeight: '500' }}>{label}</Text>;
+  const v = <Text style={[{ color: colors.yellow, fontSize: 15, fontWeight: '700' }, num]}>{value}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 26, paddingLeft: 4, paddingRight: 10, borderRadius: 999, backgroundColor: colors.warnBg, borderWidth: 1, borderColor: colors.warnLine }}>
+      <Medal />
+      {valueFirst ? v : l}
+      {valueFirst ? l : v}
+    </View>
+  );
+}
+
+// Các viên kỷ lục của một set, xuống dòng khi hết chỗ.
+export function RecordChips({ parts, style }: { parts: [string, string][]; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }, style]}>
+      {parts.map(([label, value]) => (
+        <RecordChip key={label} label={label} value={value} />
+      ))}
+    </View>
   );
 }
 

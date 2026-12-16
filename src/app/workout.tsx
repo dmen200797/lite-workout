@@ -4,14 +4,14 @@ import { Alert, AppState, Dimensions, Pressable, ScrollView, type ScrollViewInst
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
-import { Button, colors, IconButton, num, Sheet, styles } from '../ui';
+import { Button, colors, IconButton, num, RecordChips, Sheet, styles } from '../ui';
 import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, parseKg, pressKey } from '../workout/input';
 import { confirmRemove } from '../workout/confirm';
 import { notificationsGranted, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
 import { platesText } from '../workout/plates';
 import { previousLabel } from '../workout/previous';
-import { type Metric, recordsText } from '../workout/records';
+import { type Metric, recordParts } from '../workout/records';
 import { noRest, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
 import {
@@ -450,7 +450,7 @@ function ExerciseBlock({
               </Pressable>
             </View>
             {badges[index]?.length > 0 && (
-              <Text style={[{ color: colors.yellow, fontSize: 13, paddingLeft: 48, paddingBottom: 4 }, num]}>★ Kỷ lục mới: {recordsText(badges[index], set, item.exercise)}</Text>
+              <RecordChips parts={recordParts(badges[index], set, item.exercise)} style={{ marginLeft: 48, marginTop: 2, marginBottom: 6 }} />
             )}
           </Fragment>
         );

@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, Text, View } from 'react-native';
 
-import { Button, colors, num, Screen } from '../ui';
+import { Button, colors, num, RecordChips, Screen } from '../ui';
 import { timeOfDay, workoutDate } from '../workout/history';
 import { formatClock } from '../workout/input';
 import { previousLabel } from '../workout/previous';
+import { recordParts } from '../workout/records';
 import { setMarks } from '../workout/sets';
-import { deleteWorkout, exerciseTitle, getWorkout, saveAsRoutine, useQuery, type Workout, workoutItems } from '../workout/store';
+import { deleteWorkout, exerciseTitle, getWorkout, recordBadges, saveAsRoutine, useQuery, type Workout, workoutItems } from '../workout/store';
 import { workoutTotals } from '../workout/volume';
 
 // Chi tiết một buổi đã lưu: sửa, xóa, lưu thành routine mới.
@@ -23,6 +24,8 @@ function Detail({ workout }: { workout: Workout }) {
     .map((i) => ({ ...i, sets: i.sets.filter((s) => s.completed) }))
     .filter((i) => i.sets.length > 0);
   const totals = workoutTotals(items);
+  // Huy hiệu so với các buổi bắt đầu trước buổi này, như lúc đang tập.
+  const badges = recordBadges(workout, items);
   const end = workout.endedAt ?? workout.startedAt;
 
   const remove = () =>
@@ -55,15 +58,18 @@ function Detail({ workout }: { workout: Workout }) {
           <Stat value={String(totals.doneSets)} label="Set" />
         </View>
         {workout.notes ? <Text style={{ color: colors.text }}>{workout.notes}</Text> : null}
-        {items.map((item) => {
+        {items.map((item, n) => {
           const marks = setMarks(item.sets.map((s) => s.setType));
           return (
             <View key={item.id} style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 14, gap: 4 }}>
-              <Text style={{ color: colors.exercise, fontWeight: '600', marginBottom: 4 }}>{exerciseTitle(item.exercise)}</Text>
+              <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 4 }}>{exerciseTitle(item.exercise)}</Text>
               {item.sets.map((s, i) => (
-                <View key={s.id} style={{ flexDirection: 'row', gap: 12 }}>
-                  <Text style={[{ color: colors.muted, width: 20, textAlign: 'center', fontWeight: '700' }, num]}>{marks[i]}</Text>
-                  <Text style={[{ color: colors.text }, num]}>{previousLabel(s, item.exercise.type)}</Text>
+                <View key={s.id}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 28, gap: 8 }}>
+                    <Text style={[{ color: markColor[s.setType], width: 28, fontSize: 15, fontWeight: '700' }, num]}>{marks[i]}</Text>
+                    <Text style={[{ color: colors.text, fontSize: 17, fontWeight: '600' }, num]}>{previousLabel(s, item.exercise.type)}</Text>
+                  </View>
+                  {badges[n][i].length > 0 && <RecordChips parts={recordParts(badges[n][i], s, item.exercise)} style={{ marginLeft: 36, marginBottom: 6 }} />}
                 </View>
               ))}
             </View>
@@ -75,6 +81,8 @@ function Detail({ workout }: { workout: Workout }) {
     </Screen>
   );
 }
+
+const markColor = { normal: colors.muted, warmup: colors.yellow, drop: '#7FADFF', failure: colors.red };
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
