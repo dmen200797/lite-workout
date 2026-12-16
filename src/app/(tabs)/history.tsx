@@ -86,10 +86,10 @@ function Month({ entries }: { entries: HistoryEntry[] }) {
   const isToday = (d: number) => month.y === today.getFullYear() && month.m === today.getMonth() && d === today.getDate();
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 10 }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconButton label="Tháng trước" glyph="‹" onPress={() => shift(-1)} />
-        <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '600' }}>
+        <Text style={{ flex: 1, textAlign: 'center', color: colors.text, fontSize: 16, fontWeight: '700' }}>
           Tháng {month.m + 1}, {month.y}
         </Text>
         <IconButton label="Tháng sau" glyph="›" onPress={() => shift(1)} />
@@ -100,29 +100,37 @@ function Month({ entries }: { entries: HistoryEntry[] }) {
             {h}
           </Text>
         ))}
-        {cells.map((d, i) => (
-          <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 3 }}>
-            {d !== null && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Ngày ${d}${days.has(d) ? ', có tập' : ''}`}
-                accessibilityState={{ selected: day === d }}
-                onPress={() => setDay(day === d ? null : d)}
-                style={{
-                  flex: 1,
-                  borderRadius: 999,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: days.has(d) ? colors.accent : 'transparent',
-                  borderWidth: day === d || isToday(d) ? 2 : 0,
-                  borderColor: day === d ? colors.text : colors.faint,
-                }}
-              >
-                <Text style={[{ color: days.has(d) ? colors.accentText : colors.text, fontSize: 15, fontWeight: days.has(d) ? '700' : '400' }, num]}>{d}</Text>
-              </Pressable>
-            )}
-          </View>
-        ))}
+        {cells.map((d, i) => {
+          if (d === null) return <View key={i} style={{ width: `${100 / 7}%`, height: 46 }} />;
+          const selected = day === d;
+          const future = new Date(month.y, month.m, d) > today;
+          return (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={`Ngày ${d}${isToday(d) ? ', hôm nay' : ''}${days.has(d) ? ', có tập' : ''}`}
+              accessibilityState={{ selected }}
+              onPress={() => setDay(selected ? null : d)}
+              style={{ width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+            >
+              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accent : 'transparent' }}>
+                <Text
+                  style={[
+                    {
+                      fontSize: 16,
+                      color: selected ? colors.accentText : isToday(d) ? colors.accent : future ? colors.faint : colors.text,
+                      fontWeight: selected || isToday(d) ? '700' : '500',
+                    },
+                    num,
+                  ]}
+                >
+                  {d}
+                </Text>
+              </View>
+              <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: days.has(d) ? colors.accent : 'transparent' }} />
+            </Pressable>
+          );
+        })}
       </View>
       <Text style={{ color: colors.muted, fontSize: 13 }}>
         {day === null ? `${inMonth.length} buổi trong tháng này` : `${inMonth.length} buổi ngày ${day}/${month.m + 1}`}
