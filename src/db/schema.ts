@@ -74,6 +74,7 @@ export const sets = sqliteTable('sets', {
   reps: integer('reps'),
   durationSec: integer('duration_sec'),
   distanceM: real('distance_m'),
+  rpe: real('rpe'), // RPE 6–10 bước 0,5; null là chưa nhập
   completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
 });
 

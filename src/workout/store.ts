@@ -144,6 +144,7 @@ export function pastWorkouts(exerciseIds: string[], before?: number): Map<string
       reps: sets.reps,
       durationSec: sets.durationSec,
       distanceM: sets.distanceM,
+      rpe: sets.rpe,
     })
     .from(sets)
     .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
@@ -175,7 +176,7 @@ export function pastWorkouts(exerciseIds: string[], before?: number): Map<string
       past.parts.push([]);
       lastItem.set(key, r.itemId);
     }
-    const set = { setType: r.setType, weightKg: r.weightKg, reps: r.reps, durationSec: r.durationSec, distanceM: r.distanceM };
+    const set = { setType: r.setType, weightKg: r.weightKg, reps: r.reps, durationSec: r.durationSec, distanceM: r.distanceM, rpe: r.rpe };
     past.sets.push(set);
     past.parts[past.parts.length - 1].push(set);
   }
@@ -218,7 +219,7 @@ export function addSet(item: WorkoutItem) {
     .run();
 }
 
-export function updateSet(id: string, patch: Partial<Pick<SetRow, 'setType' | 'weightKg' | 'reps' | 'durationSec' | 'distanceM'>>) {
+export function updateSet(id: string, patch: Partial<Pick<SetRow, 'setType' | 'weightKg' | 'reps' | 'durationSec' | 'distanceM' | 'rpe'>>) {
   db.update(sets).set(patch).where(eq(sets.id, id)).run();
 }
 

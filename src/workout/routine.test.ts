@@ -96,3 +96,7 @@ test('sửa thời gian nghỉ bằng đúng routine thì không hỏi; bài m�
     [bench, dip, { exerciseId: 'plank', targetSets: 2, restSeconds: 30 }],
   );
 });
+
+test('set tạo sẵn từ routine không mang RPE của lần trước', () => {
+  assert.deepEqual(routineStartSets(1, [{ ...prev(80, 5), rpe: 8 }]), [{ setType: 'normal', weightKg: 80, reps: 5, durationSec: null, distanceM: null }]);
+});

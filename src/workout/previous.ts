@@ -3,7 +3,7 @@ import { formatClock, formatKg, formatKm } from './input.ts';
 
 // Cột "Lần trước": số liệu set tương ứng của lần tập gần nhất.
 
-export type PrevSet = { setType: SetType; weightKg: number | null; reps: number | null; durationSec: number | null; distanceM: number | null };
+export type PrevSet = { setType: SetType; weightKg: number | null; reps: number | null; durationSec: number | null; distanceM: number | null; rpe?: number | null };
 // Một buổi đã kết thúc có bài này; sets là các set đã xong của bài, theo thứ tự.
 // parts: set chia theo từng lần bài xuất hiện trong buổi (bài lặp lại); không có thì coi như một lần.
 export type PastWorkout = { routineId: string | null; endedAt: number; sets: PrevSet[]; parts?: PrevSet[][] };
@@ -37,6 +37,15 @@ export function initialSetCount(prev: PrevSet[]): number {
 // prev = set đã xong thứ n của lần trước (tính cả khởi động); undefined là không có.
 export function previousLabel(prev: PrevSet | undefined, type: ExerciseType): string {
   if (!prev) return '–';
+  return prev.rpe == null ? valuesLabel(prev, type) : `${valuesLabel(prev, type)} ${rpeLabel(prev.rpe)}`;
+}
+
+// "@8,5" dưới ký hiệu set; chưa nhập RPE thì rỗng.
+export function rpeLabel(rpe: number | null | undefined): string {
+  return rpe == null ? '' : '@' + formatKg(rpe);
+}
+
+function valuesLabel(prev: PrevSet, type: ExerciseType): string {
   switch (type) {
     case 'duration':
       return `${prev.durationSec ?? 0} giây`;
