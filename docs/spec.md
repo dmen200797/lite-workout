@@ -209,6 +209,7 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 - Set đủ số (theo loại bài: kg và số lần; số lần; thời gian; quãng đường hoặc thời gian) thì nút tích set và bắt đầu nghỉ như khi tích trong app. Chưa đủ số thì nút ghi "Mở set" và mở app tới đúng set đó.
 - Các nút chạy được ngay trên màn hình khóa, không cần mở khóa (trừ "Mở set", Android bắt mở khóa).
 - Nút ghi thẳng vào SQLite bằng module Kotlin, vì app có thể đã bị đóng. Báo "Hết giờ nghỉ" (rung, kênh `rest`) chuyển từ expo-notifications sang Kotlin để nút đổi được giờ báo khi không có JS. Màn đang tập đọc lại buổi từ SQLite khi quay lại app. Huy hiệu kỷ lục của set tích từ thông báo không hiện lúc đó; màn kết thúc vẫn liệt kê kỷ lục mới.
+- Chốt thêm: JS tính sẵn chuỗi set sẽ được tích nếu chỉ bấm từ thông báo (set, số sẽ ghi, giây nghỉ) và gửi cho Kotlin; Kotlin chỉ ghi bước đầu chuỗi rồi sang bước sau, JS tính lại mỗi khi buổi đổi. Dòng "Tiếp: …" hiện cả lúc đang nghỉ, ghi ký hiệu set như cột Set ("set K", "set 3") và số như cột "Lần trước" nhưng có "kg" ("80 kg × 5", "BW × 10", "60 giây", "1,2 km, 5:30"), không ghi RPE; set chưa đủ số chỉ ghi tên bài và set. Hết set chưa xong thì ghi "Đã xong mọi set". Hết giờ nghỉ khi đang ở màn đang tập thì chỉ kêu, ở màn khác hoặc app ở nền thì hiện thông báo và rung (như trước). Bấm nút khi app đang mở thì màn đang tập đọc lại buổi ngay.
 
 **`v0.10` Bộ đĩa và hình đòn đĩa**
 

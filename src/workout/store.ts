@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNull, lt, max, notInArray } from 'drizzle-orm';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect, useMemo, useReducer } from 'react';
+import { AppState } from 'react-native';
 
 import journal from '../../drizzle/meta/_journal.json';
 import { db } from '../db';
@@ -8,12 +9,14 @@ import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { seed } from '../db/seed';
 import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
+import { addNotificationChangeListener } from './notify';
 import { initialSetCount, occurrences, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
 import type { ProfileWorkout } from './profile.ts';
 import { type Metric, newRecords, recordCounts } from './records.ts';
+import { type Step, tickSteps } from './notifySteps.ts';
 import { finishPlan, toggleSet } from './sets.ts';
 import { workoutTotals } from './volume.ts';
 
@@ -32,7 +35,14 @@ export function useQuery<T>(fn: () => T, deps: unknown[] = []): T {
   const [version, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const sub = addDatabaseChangeListener(() => bump());
-    return () => sub.remove();
+    // Nút trên thông báo ghi thẳng vào SQLite từ Kotlin: đọc lại ngay, và khi quay lại app.
+    const native = addNotificationChangeListener(() => bump());
+    const app = AppState.addEventListener('change', (s) => s === 'active' && bump());
+    return () => {
+      sub.remove();
+      native?.remove();
+      app.remove();
+    };
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(fn, [version, ...deps]);
@@ -227,6 +237,11 @@ export function deleteSet(id: string) {
   db.update(sets).set({ deletedAt: Date.now() }).where(eq(sets.id, id)).run();
 }
 
+// Chuỗi set nút "Xong set" trên thông báo sẽ tích.
+export function notificationSteps(items: WorkoutItem[]): Step[] {
+  return tickSteps(items.map((i) => ({ title: exerciseTitle(i.exercise), type: i.exercise.type as ExerciseType, restSec: restSecondsFor(i), sets: i.sets, prev: i.prev })));
+}
+
 export function restSecondsFor(item: WorkoutItem): number {
   return resolveRestSeconds([item.restSeconds, item.routineRestSeconds, item.exercise.restSeconds], defaultRest());
 }
@@ -242,7 +257,7 @@ export function toggle(workout: Workout, item: WorkoutItem, index: number, now =
   if ('missing' in result) return result;
   db.transaction((tx) => {
     const { weightKg, reps, durationSec, distanceM, completed } = result.set;
-    tx.update(sets).set({ weightKg, reps, durationSec, distanceM, completed }).where(eq(sets.id, set.id)).run();
+    tx.update(sets).set({ weightKg, reps, durationSec, distanceM, completed, completedAt: completed ? now : null }).where(eq(sets.id, set.id)).run();
     // Sửa buổi đã lưu thì không chạy đồng hồ nghỉ.
     if (workout.status === 'active') tx.update(workouts).set(result.rest).where(eq(workouts.id, workout.id)).run();
   });

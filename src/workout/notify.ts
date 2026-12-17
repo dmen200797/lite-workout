@@ -1,34 +1,21 @@
 import * as Notifications from 'expo-notifications';
-import { AppState } from 'react-native';
 
 import WorkoutNotification from '../../modules/workout-notification';
+import type { Step } from './notifySteps.ts';
 import type { Rest } from './rest.ts';
 
-// Thông báo thường trực khi đang tập và báo hết giờ nghỉ, kể cả khi tắt màn hình.
+// Thông báo thường trực khi đang tập và báo hết giờ nghỉ, kể cả khi tắt màn hình. Cả hai do module Kotlin hiện
+// (nút trên thông báo phải chạy khi không còn JS); JS chỉ tạo kênh và xin quyền.
 
 const WORKOUT = 'workout';
 const REST = 'rest';
 
-// Màn đang tập có đang hiện không (màn đó tự rung và đổi thanh nghỉ khi hết giờ).
-let restBarShown = false;
+// Màn đang tập có đang hiện không (màn đó tự rung và đổi thanh nghỉ khi hết giờ, Kotlin chỉ kêu).
 export function setRestBarShown(shown: boolean) {
-  restBarShown = shown;
+  WorkoutNotification?.setRestBarShown(shown);
 }
 
 export function setupNotifications() {
-  Notifications.setNotificationHandler({
-    handleNotification: async (n) => {
-      // Đang ở màn đang tập thì chỉ cần âm báo (Q21); app mở ở màn khác thì hiện thông báo như khi ở nền để vẫn rung.
-      const isRest = n.request.identifier === REST;
-      const onRestBar = isRest && restBarShown && AppState.currentState === 'active';
-      return {
-        shouldShowBanner: !onRestBar,
-        shouldShowList: !onRestBar,
-        shouldPlaySound: isRest,
-        shouldSetBadge: false,
-      };
-    },
-  });
   Notifications.setNotificationChannelAsync(WORKOUT, {
     name: 'Đang tập',
     importance: Notifications.AndroidImportance.LOW,
@@ -43,31 +30,15 @@ export function setupNotifications() {
   });
 }
 
-// Gọi sau mỗi thay đổi đồng hồ nghỉ, khi bắt đầu và khi mở lại buổi tập.
-// Thông báo thường trực do module native hiện (đồng hồ chạy từng giây); báo hết giờ nghỉ vẫn hẹn bằng expo-notifications.
-export async function syncWorkoutNotifications(workout: { name: string; startedAt: number } & Rest, now = Date.now()) {
+// Gọi mỗi khi buổi đang tập đổi (set, đồng hồ nghỉ) và khi mở lại buổi tập.
+export async function syncWorkoutNotifications(workout: { id: string; name: string; startedAt: number } & Rest, steps: Step[]) {
   try {
-    await schedule(workout, now);
+    WorkoutNotification?.show(workout.id, workout.name, workout.startedAt, workout.restEndsAt, JSON.stringify(steps));
+    // Báo hết giờ nghỉ hẹn bằng expo-notifications ở bản v0.8 trở về trước, nếu còn.
+    await Notifications.cancelScheduledNotificationAsync(REST);
   } catch (e) {
     // Thông báo lỗi không được làm hỏng buổi tập; dữ liệu đã nằm trong SQLite.
     console.warn('Không đặt được thông báo', e);
-  }
-}
-
-async function schedule(workout: { name: string; startedAt: number } & Rest, now: number) {
-  const resting = workout.restEndsAt !== null && workout.restEndsAt > now;
-  await Notifications.cancelScheduledNotificationAsync(REST);
-  await Notifications.dismissNotificationAsync(REST);
-  // Gỡ thông báo thường trực kiểu cũ (v0.3.0 trở về trước) nếu còn.
-  await Notifications.dismissNotificationAsync(WORKOUT);
-  WorkoutNotification?.show(workout.name, workout.startedAt, resting ? workout.restEndsAt : null);
-  if (resting) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: REST,
-      content: { title: 'Hết giờ nghỉ', body: workout.name, priority: Notifications.AndroidNotificationPriority.HIGH },
-      // alarmClock: hệ thống không hoãn để tiết kiệm pin; cần quyền USE_EXACT_ALARM khai báo trong app.json.
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: workout.restEndsAt!, channelId: REST, delivery: 'alarmClock' },
-    });
   }
 }
 
@@ -82,6 +53,11 @@ export async function clearWorkoutNotifications() {
     Notifications.dismissNotificationAsync(REST),
     Notifications.dismissNotificationAsync(WORKOUT),
   ]).catch((e) => console.warn(e));
+}
+
+// Nút trên thông báo vừa ghi vào SQLite (expo-sqlite không biết thay đổi từ Kotlin).
+export function addNotificationChangeListener(listener: () => void) {
+  return WorkoutNotification?.addListener('onChange', listener);
 }
 
 export async function notificationsGranted(): Promise<boolean> {
