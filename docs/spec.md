@@ -97,14 +97,14 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
   - Bỏ đánh dấu set không ảnh hưởng đồng hồ đang chạy. Sửa kg hoặc số lần của set đã xong thì set vẫn xong, không chạy lại đồng hồ. Đánh dấu xong lại thì chạy lại từ đầu.
   - Hết giờ khi đang ở màn đang tập: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
   - Hết giờ khi app ở nền, tắt màn hình hoặc đang mở màn khác: thông báo hẹn sẵn, rung kèm âm báo mặc định. Quay lại màn đang tập sau đó thì không rung lần nữa (Sửa 2026-12-17).
-- Thông báo thường trực: tên buổi và đồng hồ chạy từng giây (module native `modules/workout-notification`): đang nghỉ thì "Đang nghỉ" đếm ngược tới giờ hết nghỉ, không nghỉ thì "Đang tập" đếm lên từ giờ bắt đầu; hết nghỉ khi app đã đóng thì tự đổi sang đếm lên. Chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
+- Thông báo thường trực: tên buổi và đồng hồ chạy từng giây (module native `modules/workout-notification`): đang nghỉ thì "Đang nghỉ" đếm ngược tới giờ hết nghỉ, không nghỉ thì "Đang tập" đếm lên từ giờ bắt đầu; hết nghỉ khi app đã đóng thì tự đổi sang đếm lên. Chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) làm ở `v0.9`.
 - Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ" ở màn đang tập, kèm lý do: chưa cho thông báo, hoặc pin chưa "Không hạn chế". Quyền báo thức chính xác (`USE_EXACT_ALARM`) hệ thống cấp sẵn khi cài nên không kiểm; "Ứng dụng ngủ" của Samsung không đọc được.
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
 - Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm), bài không còn set nào xong cũng bị bỏ; lưu lại buổi đang sửa cũng vậy. Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
 
 **Routine và lịch sử: quy tắc chi tiết (chốt 2026-12-15)**
 
-- Routine chỉ lưu bài, thứ tự, số set dự kiến (mặc định 3) và thời gian nghỉ riêng; không có reps hay kg mục tiêu. Đổi thứ tự bài và thứ tự routine bằng nút lên/xuống.
+- Routine chỉ lưu bài, thứ tự, số set dự kiến (mặc định 3) và thời gian nghỉ riêng; không có reps hay kg mục tiêu. Đổi thứ tự bài và thứ tự routine bằng nút lên/xuống (kéo thả từ `v0.11`).
 - Bắt đầu từ routine: mỗi bài tạo đủ số set dự kiến; kg và số lần điền sẵn theo set tương ứng của lần tập routine gần nhất, set chưa tích xong. Lần trước không có set tương ứng thì để trống.
 - Kết thúc buổi từ routine mà buổi lệch khỏi routine thì hỏi "Cập nhật routine?" như Hevy. Lệch là thêm hoặc xóa bài, hoặc số dòng set của bài (kể cả set chưa tích) khác số set dự kiến, hoặc thời gian nghỉ sửa trong buổi khác thời gian nghỉ của bài trong routine. Bỏ qua bài hay set (để đó không tích) và đổi thứ tự bài không tính là lệch. Cập nhật: số set dự kiến theo số dòng set, thời gian nghỉ theo giá trị đã sửa trong buổi (không sửa thì giữ của routine), bài bỏ qua giữ nguyên, bài bị xóa khỏi buổi bị bỏ, giữ thứ tự routine, bài mới thêm vào cuối với thời gian nghỉ đã sửa (không sửa thì để trống). Điều kiện lệch tính trước khi set chưa tích bị xóa mềm lúc lưu. Routine đã xóa thì không hỏi. (Sửa 2026-12-16; thời gian nghỉ tính là lệch từ 2026-12-17.)
 - "Lưu thành routine mới" ở màn kết thúc buổi và màn chi tiết buổi. Buổi trống được gắn vào routine mới để lần đầu tập routine có cột "Lần trước".
@@ -144,7 +144,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Kỷ lục tính khi cần từ bảng set, không lưu bảng riêng; sửa, xóa buổi cũ thì kỷ lục tự đúng.
 - Huy hiệu hiện ngay khi tích set, xét mọi kỷ lục của loại bài: phải vượt hẳn kỷ lục các buổi đã lưu và các set trước trong buổi; set sau vượt thì huy hiệu chuyển sang set sau; nhiều kỷ lục cùng set gộp một dòng. Lần đầu tập bài thì không có huy hiệu. Màn kết thúc liệt kê kỷ lục mới theo bài. Màn chi tiết buổi đã tập hiện huy hiệu dưới từng set, so với các buổi bắt đầu trước buổi đó; thẻ ở Lịch sử ghi số kỷ lục của buổi (Sửa 2026-12-16).
 - Màn chi tiết bài có ba thẻ Biểu đồ, Kỷ lục, Lịch sử. Biểu đồ mỗi buổi một cột (set tốt nhất của buổi), chip chỉ số theo kỷ lục của loại bài (một chỉ số thì ẩn chip), khoảng 3 tháng (mặc định), 1 năm, tất cả, có chênh lệch so với buổi trước. Kỷ lục ghi kèm set lập kỷ lục.
-- Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa; hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
+- Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa (chỉnh bộ đĩa và vẽ hình từ `v0.10`); hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
 - Màn Hồ sơ ở bản sau (`v0.5.x`): tab Cài đặt thành Hồ sơ, Cài đặt mở bằng bánh răng; tuần tính từ thứ Hai, biểu đồ tuần 6 tuần gần nhất, cột cuối là tuần đang dở.
 - Kỳ "7 ngày" và "4 tuần" tính lùi 7 và 28 ngày từ lúc mở màn; "Buổi gần nhất" là buổi đã lưu mới nhất. Bài đã tập xếp theo số set giảm dần; chạm lại bài đang chọn thì bỏ chọn. Biểu đồ mạng nhện vẽ bằng react-native-svg, thứ tự đỉnh Lưng, Ngực, Core, Vai, Tay, Chân, ghi số set dưới tên nhóm (Sửa 2026-12-16: thay biểu đồ quạt). Dòng "Sao lưu gần nhất" ẩn đến giai đoạn 5 (chốt 2026-12-16).
 - Cài đặt ở `v0.5.x`: khối lượng đòn barbell (mặc định 20 kg, dùng cho công cụ tính đĩa), thời gian nghỉ mặc định (90 giây), mở màn cấp quyền thông báo. Đăng nhập Google và sao lưu ở giai đoạn 5.
@@ -191,8 +191,62 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 4. Thống kê, kỷ lục, công cụ tính đĩa.
 5. Sao lưu Google Drive và xuất nhập JSON (cần anh tạo OAuth client theo hướng dẫn).
 
-## Để sau MVP
+6. Sau MVP, mỗi việc một bản có APK thử trên máy (chốt 2026-12-17): `v0.8` RPE, `v0.9` nút trên thông báo, `v0.10` bộ đĩa và hình đòn đĩa, `v0.11` kéo thả, `v0.12` chỉ số cơ thể và ảnh tiến độ, `v0.13` free-exercise-db, `v0.14` widget, `v0.15` hiệu năng. Quy tắc ở mục dưới.
 
-- Nhập bộ dữ liệu bài tập mở (free-exercise-db, có hình ảnh).
-- Chỉ số cơ thể, ảnh tiến độ, superset, RPE, đơn vị lb, xuất CSV, widget.
+## Sau MVP: quy tắc chi tiết (chốt 2026-12-17)
+
+**`v0.8` RPE**
+
+- Thang RPE 6–10, bước 0,5; không bắt buộc. Thêm cột `rpe` (số thực, null là chưa nhập) vào bảng `sets`.
+- Chạm số thứ tự set mở sheet "Set N" (trước là "Loại set"): loại set như cũ, thêm một dòng nút 6, 6,5 … 10 và "Xóa". Nhập được cả khi set chưa tích.
+- Set có RPE hiện "3 @8" ở ô số thứ tự; cột "Lần trước" hiện "80 × 5 @8"; chi tiết buổi cũng hiện. RPE không dùng cho kỷ lục, khối lượng hay cập nhật routine, không điền sẵn khi bắt đầu từ routine.
+
+**`v0.9` Nút trên thông báo thường trực**
+
+- Đang nghỉ: "−15 giây", "+15 giây", "Bỏ qua". −15 làm đúng như nút −15 trên thanh nghỉ trong app. Rút ngắn tới hết nghỉ hoặc bấm "Bỏ qua" thì kết thúc nghỉ, không báo "Hết giờ nghỉ" và không rung.
+- Đang tập (không nghỉ): "Xong set". Set được tích: set chưa xong đầu tiên của bài có set được tích gần nhất; bài đó hết set chưa xong thì sang bài kế tiếp theo thứ tự có set chưa xong; buổi chưa tích set nào thì bắt đầu từ bài đầu. Không còn set chưa xong thì ẩn nút. Thông báo ghi trước set sẽ tích, ví dụ "Tiếp: Bench Press (Barbell), set 3, 80 kg × 5".
+- Set đủ số (theo loại bài: kg và số lần; số lần; thời gian; quãng đường hoặc thời gian) thì nút tích set và bắt đầu nghỉ như khi tích trong app. Chưa đủ số thì nút ghi "Mở set" và mở app tới đúng set đó.
+- Các nút chạy được ngay trên màn hình khóa, không cần mở khóa (trừ "Mở set", Android bắt mở khóa).
+- Nút ghi thẳng vào SQLite bằng module Kotlin, vì app có thể đã bị đóng. Báo "Hết giờ nghỉ" (rung, kênh `rest`) chuyển từ expo-notifications sang Kotlin để nút đổi được giờ báo khi không có JS. Màn đang tập đọc lại buổi từ SQLite khi quay lại app. Huy hiệu kỷ lục của set tích từ thông báo không hiện lúc đó; màn kết thúc vẫn liệt kê kỷ lục mới.
+
+**`v0.10` Bộ đĩa và hình đòn đĩa**
+
+- Cài đặt có mục "Bộ đĩa": mỗi cỡ 25, 20, 15, 10, 5, 2,5, 1,25 và 0,5 kg một ô số cặp đĩa. Mặc định 4 cặp mỗi cỡ, riêng 0,5 kg là 0 (tắt). Lưu trong `settings`.
+- Công cụ tính đĩa chỉ dùng số đĩa đang có (vẫn tính tham lam từ đĩa nặng). Không ghép được đúng mức tạ thì dùng mức gần nhất bên dưới và ghi "Thiếu x kg".
+- Hình vẽ bằng react-native-svg thay dòng chữ: một bên đòn, đĩa tô màu chuẩn thi đấu (25 đỏ, 20 xanh dương, 15 vàng, 10 xanh lá, 5 trắng, nhỏ hơn xám), ghi số kg trên mỗi đĩa; giữ dòng "Chỉ đòn", "Nhẹ hơn đòn".
+
+**`v0.11` Kéo thả**
+
+- Thay nút lên/xuống bằng kéo thả ở màn Sắp xếp bài trong buổi, danh sách routine ở tab Tập và bài trong màn sửa routine: giữ nút ≡ ở mép phải rồi kéo, rung nhẹ khi nhấc lên và khi thả. Bỏ hẳn nút lên/xuống. Buổi đang tập vẫn sắp xếp qua màn Sắp xếp riêng.
+- Thêm `react-native-gesture-handler` và `react-native-reanimated`; ba chỗ dùng chung một danh sách kéo thả.
+
+**`v0.12` Chỉ số cơ thể và ảnh tiến độ**
+
+- Bảng mới `measurements`: ngày (mặc định hôm nay, sửa được), cân nặng (kg), % mỡ, vòng eo, ngực, bắp tay, đùi, hông, cổ (cm). Mọi ô không bắt buộc, nhưng mỗi lần ghi cần ít nhất một ô hoặc một ảnh. Bắp tay và đùi đo một bên.
+- Hồ sơ có thẻ "Chỉ số cơ thể": cân nặng gần nhất và biểu đồ nhỏ. Chạm vào mở màn riêng: chọn chỉ số để xem biểu đồ, danh sách các lần ghi, sửa, xóa mềm, "Ghi mới".
+- Cân nặng không dùng để tính khối lượng bài trọng lượng cơ thể.
+- Ảnh tiến độ gắn vào lần ghi, tối đa 3 ảnh: trước, nghiêng, sau. Chụp hoặc chọn từ máy (`expo-image-picker`), nén về cạnh dài khoảng 1080 px, lưu trong bộ nhớ riêng của app (không hiện trong thư viện ảnh). Bảng mới cho ảnh: lần ghi, góc, tên file. Màn so sánh: chọn hai lần ghi, ảnh cùng góc đặt cạnh nhau.
+- Sao lưu: file JSON chứa thêm hai bảng mới. Ảnh tải lên thư mục con "Lite backups/photos", mỗi ảnh một lần, không tính vào quy tắc giữ 10 bản; ảnh bị xóa trên máy thì xóa trên Drive ở lần sao lưu sau. Khôi phục từ Drive tải hết ảnh về, có thanh tiến độ. Xuất file tay chỉ có JSON, không kèm ảnh.
+- Nhập bản sao: kiểm khung file theo các bảng có ở schema lúc xuất (bản cũ không có hai bảng mới thì coi là rỗng), thay quy tắc "đủ 7 bảng".
+
+**`v0.13` Bộ dữ liệu free-exercise-db**
+
+- Lấy từ github.com/yuhonas/free-exercise-db, cố định commit `1970b4a8326c2e2f65d289aca7f9b7420fddf48e`. Dữ liệu theo Unlicense. Hình không chắc là miễn bản quyền; chấp nhận vì app chỉ dùng cá nhân, phải ghi nguồn ở màn có hình, xem lại nếu chia sẻ app.
+- Nhập mọi bài trừ loại giãn cơ (`stretching`). Bài trùng với bài có sẵn thì ghép: giữ tên và dữ liệu của bài có sẵn, thêm hình và hướng dẫn. Danh sách ghép soạn tay, anh duyệt trước khi code. Bài còn lại thêm với `source: 'import'`, `externalId` là mã bài gốc, hiện chung trong thư viện, ẩn được, sửa được nhóm cơ và số quả.
+- Quy đổi: nhóm cơ gốc sang danh mục của app ("lats" và "middle back" thành Lưng xô...); dụng cụ "body only" thành Không dụng cụ, "e-z curl bar" thành EZ bar, bóng, con lăn, medicine ball thành Khác; dumbbell mặc định 2 quả, tên có "One Arm", "Single" hoặc "Alternate" thì 1 quả. Test kiểm mọi giá trị quy đổi đều hợp lệ.
+- Đóng gói cả hai hình gốc mỗi bài vào APK (khoảng +90 MB). Màn chi tiết bài hiện hình tư thế đầu và cuối đổi qua lại; thư viện có hình nhỏ khoảng 40 px đầu mỗi dòng (bài không có hình thì hiện hình nhóm cơ chính).
+- Hướng dẫn hiện trong mục gập lại được ở màn chi tiết bài: bản tiếng Việt nếu có, kèm nút "Xem bản gốc"; chưa dịch thì hiện tiếng Anh. Bản dịch là file riêng `src/db/freeExerciseVi.json` dạng `{ "<mã bài gốc>": ["Bước 1", ...] }`, làm ở phiên riêng: câu mệnh lệnh ngắn, xưng "bạn" khi cần, giữ số bước như bản gốc; giữ tiếng Anh tên bài, tên dụng cụ và "set"; "rep" thành "lần", tên cơ theo nhãn trong app.
+
+**`v0.14` Widget**
+
+- Widget 4×1 viết bằng Kotlin (RemoteViews), theo phương án A của bản thiết kế [Widget tuần này](https://claude.ai/artifact/RHUC7u1MYmWtyqKJSCCACV): bên trái số buổi tuần này, "buổi tuần này" và "Chuỗi N tuần" (màu vàng, ẩn khi bằng 0); bên phải 7 ô T2–CN, ngày có tập tô xanh có dấu tích, ngày đã qua không tập tô xám, ngày chưa tới chỉ có viền, hôm nay có viền trắng. Nền tối như app.
+- Tuần tính từ thứ Hai như Hồ sơ. Chuỗi là số tuần liên tiếp có ít nhất một buổi đã lưu, tính cả tuần này nếu đã tập, tuần này chưa tập thì tính từ tuần trước. Cập nhật khi lưu, sửa, xóa buổi, khi khôi phục bản sao và khi sang ngày mới. Chạm mở app ở tab Tập.
+
+**`v0.15` Hiệu năng**
+
+- Viết test tạo 3000 buổi giả để đo Lịch sử và kỷ lục; chỉ sửa khi chậm thật. Nếu sửa: Lịch sử tải từng 30 buổi khi cuộn, lịch tháng chỉ hỏi ngày của tháng đang xem; kỷ lục lưu vào bảng phụ không sao lưu, sửa buổi cũ thì tính lại từ buổi đó trở đi.
+
+## Để sau nữa
+
+- Superset, đơn vị lb, xuất CSV.
 - Đồng bộ nhiều thiết bị hoặc trang web (Supabase), nếu có nhu cầu.
