@@ -466,13 +466,13 @@ export function replaceRoutineItems(routineId: string, items: RoutineItem[]) {
   });
 }
 
-// Đếm mọi dòng set, kể cả set chưa tích: bỏ qua bài hay set không tính là lệch khỏi routine.
-const setCounts = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.exercise.id, sets: i.sets.length }));
+// Đếm mọi dòng set, kể cả set chưa tích (bỏ qua bài hay set không tính là lệch), kèm thời gian nghỉ sửa trong buổi.
+const sessionItems = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.exercise.id, sets: i.sets.length, restSeconds: i.restSeconds }));
 
 // Routine mới nếu buổi lệch khỏi routine gốc (routine còn tồn tại), không thì null.
 export function routineUpdateFor(workout: Workout, items: WorkoutItem[]): RoutineItem[] | null {
   if (!workout.routineId || !getRoutine(workout.routineId)) return null;
-  return routineUpdate(routineRows(workout.routineId).map(toItem), setCounts(items));
+  return routineUpdate(routineRows(workout.routineId).map(toItem), sessionItems(items));
 }
 
 // Huy hiệu kỷ lục của từng set trong buổi, so với các buổi bắt đầu trước buổi này.

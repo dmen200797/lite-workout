@@ -62,7 +62,7 @@ function SummaryOf({ workout }: { workout: Workout }) {
     if (asRoutine) return commit(() => saveAsRoutine(workout, items));
     const update = routineUpdateFor(workout, items);
     if (!update) return commit();
-    Alert.alert(`Cập nhật routine «${getRoutine(workout.routineId!)!.name}»?`, 'Buổi này khác routine về bài hoặc số set. Cập nhật để lần sau bắt đầu theo buổi này.', [
+    Alert.alert(`Cập nhật routine «${getRoutine(workout.routineId!)!.name}»?`, 'Buổi này khác routine về bài, số set hoặc thời gian nghỉ. Cập nhật để lần sau bắt đầu theo buổi này.', [
       { text: 'Giữ nguyên', onPress: () => commit() },
       { text: 'Cập nhật', onPress: () => commit(() => replaceRoutineItems(workout.routineId!, update)) },
     ]);
