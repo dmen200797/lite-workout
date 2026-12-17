@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { initialSetCount, occurrences, type PrevSet, previousLabel, previousSets } from './previous.ts';
+import { initialSetCount, occurrences, type PrevSet, previousLabel, previousSets, rpeLabel } from './previous.ts';
 
 const set = (weightKg: number, reps: number): PrevSet => ({ setType: 'normal', weightKg, reps, durationSec: null, distanceM: null });
 const push = { routineId: 'push', endedAt: 300, sets: [set(60, 10), set(70, 8)] };
@@ -45,4 +45,17 @@ test('chữ hiển thị ở cột Lần trước theo loại bài; không có s
   assert.equal(previousLabel(p({ durationSec: 60 }), 'duration'), '60 giây');
   assert.equal(previousLabel(p({ distanceM: 2000, durationSec: 750 }), 'cardio'), '2,0 km, 12:30');
   assert.equal(previousLabel(undefined, 'weightReps'), '–');
+});
+
+test('set có RPE thêm đuôi @RPE, chưa nhập thì không có', () => {
+  const p = (o: Partial<PrevSet>) => ({ ...set(0, 0), ...o });
+  assert.equal(previousLabel(p({ weightKg: 80, reps: 5, rpe: 8 }), 'weightReps'), '80 × 5 @8');
+  assert.equal(previousLabel(p({ distanceM: 1200, durationSec: 330, rpe: 7.5 }), 'cardio'), '1,2 km, 5:30 @7,5');
+  assert.equal(previousLabel(p({ weightKg: 80, reps: 5, rpe: null }), 'weightReps'), '80 × 5');
+});
+
+test('chữ RPE dưới ký hiệu set', () => {
+  assert.equal(rpeLabel(8.5), '@8,5');
+  assert.equal(rpeLabel(10), '@10');
+  assert.equal(rpeLabel(null), '');
 });

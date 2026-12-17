@@ -10,7 +10,7 @@ import { confirmRemove } from '../workout/confirm';
 import { restAlertWarning, setRestBarShown, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
 import { platesText } from '../workout/plates';
-import { previousLabel } from '../workout/previous';
+import { previousLabel, rpeLabel } from '../workout/previous';
 import { type Metric, recordParts } from '../workout/records';
 import { noRest, restJustEnded, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
@@ -91,7 +91,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
   const now = useNow(500);
   const [focus, setFocus] = useState<Focus | null>(null);
-  const [typeFor, setTypeFor] = useState<SetRow | null>(null);
+  const [typeFor, setTypeFor] = useState<(SetRow & { mark: string }) | null>(null);
   const [menuFor, setMenuFor] = useState<WorkoutItem | null>(null);
   const [restFor, setRestFor] = useState<WorkoutItem | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -261,7 +261,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
             focus={focus}
             onMenu={() => setMenuFor(item)}
             onRest={() => setRestFor(item)}
-            onType={(set) => setTypeFor(set)}
+            onType={(set, mark) => setTypeFor({ ...set, mark })}
             onCell={focusCell}
             onToggle={(index, pageY) => {
               setFocus(null);
@@ -291,7 +291,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         />
       )}
 
-      <Sheet visible={!!typeFor} onClose={() => setTypeFor(null)} title="Loại set">
+      <Sheet visible={!!typeFor} onClose={() => setTypeFor(null)} title={typeFor ? `Set ${typeFor.mark}` : undefined}>
         {(Object.keys(setTypes) as SetType[]).map((t) => (
           <Pressable
             key={t}
@@ -309,6 +309,27 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
             {typeFor?.setType === t && <Text style={{ color: colors.accent, fontSize: 18 }}>✓</Text>}
           </Pressable>
         ))}
+        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 8 }}>RPE (mức gắng sức)</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 }}>
+          {[...RPE_VALUES, null].map((v) => {
+            const on = v !== null && typeFor?.rpe === v;
+            return (
+              <Pressable
+                key={String(v)}
+                onPress={() => {
+                  updateSet(typeFor!.id, { rpe: v });
+                  setTypeFor(null);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={v === null ? 'Xóa RPE' : `RPE ${formatKg(v)}`}
+                style={{ minWidth: 48, height: 44, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.accent : colors.field }}
+              >
+                <Text style={[{ color: on ? colors.accentText : v === null ? colors.muted : colors.text, fontWeight: '600' }, num]}>{v === null ? 'Xóa' : formatKg(v)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <Button
           kind="danger"
           label="Xóa set này"
@@ -382,7 +403,7 @@ function ExerciseBlock({
   focus: Focus | null;
   onMenu: () => void;
   onRest: () => void;
-  onType: (set: SetRow) => void;
+  onType: (set: SetRow, mark: string) => void;
   onCell: (set: SetRow, field: Field, pageY: number) => void;
   onToggle: (index: number, pageY: number) => void;
   onFill: (set: SetRow, prev: NonNullable<WorkoutItem['prev'][number]>) => void;
@@ -415,8 +436,9 @@ function ExerciseBlock({
         return (
           <Fragment key={set.id}>
             <View style={[grid.row, { borderRadius: 8, backgroundColor: set.completed ? colors.doneRow : 'transparent' }]}>
-              <Pressable style={grid.mark} onPress={() => onType(set)} accessibilityLabel={`Loại set ${setTypes[set.setType]}`}>
+              <Pressable style={grid.mark} onPress={() => onType(set, marks[index])} accessibilityLabel={`Set ${marks[index]}, ${setTypes[set.setType]}${set.rpe == null ? '' : `, RPE ${formatKg(set.rpe)}`}`}>
                 <Text style={[{ color: markColor(set.setType), fontSize: 17, fontWeight: '700', textAlign: 'center' }, num]}>{marks[index]}</Text>
+                {set.rpe != null && <Text style={[{ color: colors.muted, fontSize: 11, textAlign: 'center' }, num]}>{rpeLabel(set.rpe)}</Text>}
               </Pressable>
               <Pressable style={grid.prev} onPress={() => prev && onFill(set, prev)} disabled={!prev} accessibilityLabel="Điền theo lần trước">
                 <Text style={[{ color: colors.muted, fontSize: 14, textAlign: 'center' }, num]} numberOfLines={1}>
@@ -464,6 +486,8 @@ function ExerciseBlock({
     </View>
   );
 }
+
+const RPE_VALUES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
 const KEYPAD_HEIGHT = 300; // chiều cao bàn phím số (dp), gồm thanh tiêu đề
 

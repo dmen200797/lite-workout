@@ -200,6 +200,7 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 - Thang RPE 6–10, bước 0,5; không bắt buộc. Thêm cột `rpe` (số thực, null là chưa nhập) vào bảng `sets`.
 - Chạm số thứ tự set mở sheet "Set N" (trước là "Loại set"): loại set như cũ, thêm một dòng nút 6, 6,5 … 10 và "Xóa". Nhập được cả khi set chưa tích.
 - Set có RPE hiện "3 @8" ở ô số thứ tự; cột "Lần trước" hiện "80 × 5 @8"; chi tiết buổi cũng hiện. RPE không dùng cho kỷ lục, khối lượng hay cập nhật routine, không điền sẵn khi bắt đầu từ routine.
+- Mọi loại bài đều nhập được RPE; "Lần trước" chỉ thêm " @8" khi set có RPE. Ô số thứ tự hiện hai dòng: ký hiệu set như cũ, dưới là "@8,5" chữ nhỏ màu mờ (dấu phẩy thập phân). Tiêu đề sheet lấy đúng ký hiệu đang hiện ("Set W", "Set 3"). Chạm nút RPE hoặc "Xóa" thì đóng sheet như khi chọn loại set. Chạm "Lần trước" để điền không chép RPE. "Chi tiết buổi" gồm màn chi tiết buổi ở Lịch sử và danh sách các lần tập ở màn chi tiết bài, cùng dạng "80 × 5 @8".
 
 **`v0.9` Nút trên thông báo thường trực**
 
