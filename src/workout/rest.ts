@@ -18,7 +18,13 @@ export function restRemaining(rest: Rest, now: number): number {
   return Math.max(0, Math.ceil((rest.restEndsAt - now) / 1000));
 }
 
-export const noRest: Rest = { restEndsAt: null, restTotalSec: null };
+// Màn đang tập vừa thấy hết giờ đúng lúc (đồng hồ màn hình chạy mỗi 0,5 giây). Thấy trễ hơn tức là app vừa ở nền
+// hoặc đang ở màn khác, thông báo hệ thống đã rung rồi nên không rung lần nữa.
+export function restJustEnded(prevLeft: number, rest: Rest, now: number): boolean {
+  return prevLeft > 0 && rest.restEndsAt !== null && now >= rest.restEndsAt && now - rest.restEndsAt < 2000;
+}
+
+export const noRest: Rest ={ restEndsAt: null, restTotalSec: null };
 
 // Nút ±15 giây. Tổng giây dùng cho thanh tiến độ.
 export function shiftRest(rest: Rest, deltaSec: number, now: number): Rest {

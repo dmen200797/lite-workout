@@ -4,7 +4,7 @@ import { AppState, Linking, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, colors, styles } from '../ui';
-import { notificationsGranted, requestNotifications } from '../workout/notify';
+import { batteryUnrestricted, notificationsGranted, requestNotifications } from '../workout/notify';
 import { setSetting, startRoutine, startWorkout } from '../workout/store';
 
 // Xin quyền lần đầu bắt đầu buổi tập (Q20). Quyền báo thức chính xác đã khai báo sẵn trong APK nên không có bước riêng.
@@ -12,10 +12,14 @@ export default function Permissions() {
   // start: bắt đầu buổi sau khi xin quyền; routineId: bắt đầu từ routine này.
   const { start, routineId } = useLocalSearchParams<{ start?: string; routineId?: string }>();
   const [granted, setGranted] = useState(false);
+  const [battery, setBattery] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      const check = () => notificationsGranted().then(setGranted);
+      const check = () => {
+        notificationsGranted().then(setGranted);
+        setBattery(batteryUnrestricted());
+      };
       check();
       const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
       return () => sub.remove();
@@ -45,7 +49,7 @@ export default function Permissions() {
             <Button kind="primary" label="Cho phép thông báo" style={{ alignSelf: 'flex-start' }} onPress={() => requestNotifications().then(setGranted)} />
           )}
         </Step>
-        <Step n={2} title="Bỏ hạn chế pin cho Lite" body="Samsung hay cho app chạy nền vào chế độ ngủ, khiến báo nghỉ trễ.">
+        <Step n={2} done={battery} title="Bỏ hạn chế pin cho Lite" body="Samsung hay cho app chạy nền vào chế độ ngủ, khiến báo nghỉ trễ.">
           <Text style={{ color: colors.text }}>1. Bấm nút bên dưới, chọn Pin{'\n'}2. Chọn Không hạn chế{'\n'}3. Quay lại Lite</Text>
           <Button kind="primary" label="Mở cài đặt pin của Lite" style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => Linking.openSettings()} />
         </Step>

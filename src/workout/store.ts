@@ -8,7 +8,7 @@ import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { seed } from '../db/seed';
 import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
-import { initialSetCount, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
+import { initialSetCount, occurrences, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
@@ -62,6 +62,9 @@ export function activeWorkout(): Workout | undefined {
     .get();
 }
 
+// Buổi đã lưu: không tính buổi đang tập và buổi đã xóa.
+const savedWorkout = () => and(eq(workouts.status, 'done'), isNull(workouts.deletedAt));
+
 export function getWorkout(id: string): Workout | undefined {
   return db.select().from(workouts).where(and(eq(workouts.id, id), isNull(workouts.deletedAt))).get();
 }
@@ -70,12 +73,14 @@ export function getWorkout(id: string): Workout | undefined {
 export function startRoutine(routineId: string, now = Date.now()): string {
   const routine = getRoutine(routineId)!;
   const rows = routineRows(routineId);
-  const history = pastWorkouts(rows.map((r) => r.exercise.id));
+  const ids = rows.map((r) => r.exercise.id);
+  const history = pastWorkouts(ids);
+  const nth = occurrences(ids);
   return db.transaction((tx) => {
     const id = tx.insert(workouts).values({ name: routine.name, startedAt: now, status: 'active', routineId }).returning({ id: workouts.id }).get().id;
     rows.forEach((r, position) => {
       const weId = tx.insert(workoutExercises).values({ workoutId: id, exerciseId: r.exercise.id, position }).returning({ id: workoutExercises.id }).get().id;
-      const planned = routineStartSets(r.targetSets, previousSets(history.get(r.exercise.id) ?? [], routineId));
+      const planned = routineStartSets(r.targetSets, previousSets(history.get(r.exercise.id) ?? [], routineId, nth[position]));
       tx.insert(sets).values(planned.map((s, i) => ({ ...s, workoutExerciseId: weId, position: i }))).run();
     });
     return id;
@@ -109,15 +114,17 @@ export function workoutItems(workout: Workout): WorkoutItem[] {
     .orderBy(asc(sets.position))
     .all();
   // "Lần trước" của buổi đã lưu là buổi trước nó, không phải chính nó.
-  const history = pastWorkouts(rows.map((r) => r.exercise.id), workout.startedAt);
-  // shortcut: bài lặp lại trong routine lấy thời gian nghỉ của lần đầu; cần cột nối workout_exercises với routine_exercises nếu muốn riêng từng lần.
-  const routineRest = new Map<string, number | null>();
-  if (workout.routineId) for (const r of routineRows(workout.routineId).reverse()) routineRest.set(r.exercise.id, r.restSeconds);
-  return rows.map((r) => ({
+  const ids = rows.map((r) => r.exercise.id);
+  const history = pastWorkouts(ids, workout.startedAt);
+  const nth = occurrences(ids);
+  // Bài lặp lại: lần thứ n trong buổi lấy thời gian nghỉ của lần thứ n trong routine.
+  const routineRest = new Map<string, (number | null)[]>();
+  if (workout.routineId) for (const r of routineRows(workout.routineId)) routineRest.set(r.exercise.id, [...(routineRest.get(r.exercise.id) ?? []), r.restSeconds]);
+  return rows.map((r, i) => ({
     ...r,
-    routineRestSeconds: routineRest.get(r.exercise.id) ?? null,
+    routineRestSeconds: routineRest.get(r.exercise.id)?.[nth[i]] ?? null,
     sets: setRows.filter((s) => s.workoutExerciseId === r.id),
-    prev: previousSets(history.get(r.exercise.id) ?? [], workout.routineId),
+    prev: previousSets(history.get(r.exercise.id) ?? [], workout.routineId, nth[i]),
   }));
 }
 
@@ -131,6 +138,7 @@ export function pastWorkouts(exerciseIds: string[], before?: number): Map<string
       routineId: workouts.routineId,
       endedAt: workouts.endedAt,
       exerciseId: workoutExercises.exerciseId,
+      itemId: workoutExercises.id,
       setType: sets.setType,
       weightKg: sets.weightKg,
       reps: sets.reps,
@@ -143,9 +151,8 @@ export function pastWorkouts(exerciseIds: string[], before?: number): Map<string
     .where(
       and(
         inArray(workoutExercises.exerciseId, exerciseIds),
-        eq(workouts.status, 'done'),
+        savedWorkout(),
         eq(sets.completed, true),
-        isNull(workouts.deletedAt),
         isNull(workoutExercises.deletedAt),
         isNull(sets.deletedAt),
         before === undefined ? undefined : lt(workouts.startedAt, before),
@@ -153,32 +160,46 @@ export function pastWorkouts(exerciseIds: string[], before?: number): Map<string
     )
     .orderBy(desc(workouts.endedAt), asc(workoutExercises.position), asc(sets.position))
     .all();
-  const byKey = new Map<string, PastWorkout>();
+  const byKey = new Map<string, PastWorkout & { parts: PrevSet[][] }>();
+  const lastItem = new Map<string, string>();
   for (const r of rows) {
-    const key = r.workoutId + r.exerciseId;
+    const key = `${r.workoutId}|${r.exerciseId}`;
     let past = byKey.get(key);
     if (!past) {
-      past = { routineId: r.routineId, endedAt: r.endedAt ?? 0, sets: [] };
+      past = { routineId: r.routineId, endedAt: r.endedAt ?? 0, sets: [], parts: [] };
       byKey.set(key, past);
       result.set(r.exerciseId, [...(result.get(r.exerciseId) ?? []), past]);
     }
-    past.sets.push({ setType: r.setType, weightKg: r.weightKg, reps: r.reps, durationSec: r.durationSec, distanceM: r.distanceM });
+    // Hàng đã xếp theo vị trí bài nên các lần xuất hiện của bài nối tiếp nhau.
+    if (lastItem.get(key) !== r.itemId) {
+      past.parts.push([]);
+      lastItem.set(key, r.itemId);
+    }
+    const set = { setType: r.setType, weightKg: r.weightKg, reps: r.reps, durationSec: r.durationSec, distanceM: r.distanceM };
+    past.sets.push(set);
+    past.parts[past.parts.length - 1].push(set);
   }
   return result;
 }
 
 export function addExercises(workout: Workout, exerciseIds: string[]) {
   const history = pastWorkouts(exerciseIds, workout.startedAt);
+  const existing = db
+    .select({ exerciseId: workoutExercises.exerciseId })
+    .from(workoutExercises)
+    .where(and(eq(workoutExercises.workoutId, workout.id), isNull(workoutExercises.deletedAt)))
+    .all();
+  const nth = occurrences(exerciseIds, existing.map((e) => e.exerciseId));
   db.transaction((tx) => {
     let position = (tx.select({ p: max(workoutExercises.position) }).from(workoutExercises).where(eq(workoutExercises.workoutId, workout.id)).get()?.p ?? -1) + 1;
-    for (const exerciseId of exerciseIds) {
+    exerciseIds.forEach((exerciseId, k) => {
       const weId = tx.insert(workoutExercises).values({ workoutId: workout.id, exerciseId, position: position++ }).returning({ id: workoutExercises.id }).get().id;
-      const prev = previousSets(history.get(exerciseId) ?? [], workout.routineId);
+      const prev = previousSets(history.get(exerciseId) ?? [], workout.routineId, nth[k]);
       const count = initialSetCount(prev);
       tx.insert(sets)
         .values(Array.from({ length: count }, (_, i) => ({ workoutExerciseId: weId, position: i, setType: prev[i]?.setType ?? 'normal' })))
         .run();
-    }
+    });
   });
 }
 
@@ -237,22 +258,18 @@ export function shiftWorkoutRest(workout: Workout, deltaSec: number, now = Date.
   return rest;
 }
 
-// Đổi chỗ phần tử index với phần tử kế bên; undefined nếu đã ở đầu hoặc cuối.
-function swapped(ids: string[], index: number, dir: -1 | 1): string[] | undefined {
+// Đổi chỗ dòng index với dòng kế bên (không làm gì nếu đã ở đầu hoặc cuối), rồi đánh số lại cả danh sách
+// vì vị trí cũ có thể bị hở sau khi bỏ dòng.
+function move(table: typeof workoutExercises | typeof routines | typeof routineExercises, ids: string[], index: number, dir: -1 | 1) {
   if (!ids[index + dir]) return;
   const order = [...ids];
   [order[index], order[index + dir]] = [order[index + dir], order[index]];
-  return order;
-}
-
-export function moveItem(items: WorkoutItem[], index: number, dir: -1 | 1) {
-  const order = swapped(items.map((i) => i.id), index, dir);
-  if (!order) return;
-  // Đánh số lại cả buổi vì vị trí cũ có thể bị hở sau khi bỏ bài.
   db.transaction((tx) => {
-    order.forEach((id, position) => tx.update(workoutExercises).set({ position }).where(eq(workoutExercises.id, id)).run());
+    order.forEach((id, position) => tx.update(table).set({ position }).where(eq(table.id, id)).run());
   });
 }
+
+export const moveItem = (items: WorkoutItem[], index: number, dir: -1 | 1) => move(workoutExercises, items.map((i) => i.id), index, dir);
 
 export function removeItem(item: WorkoutItem) {
   const now = Date.now();
@@ -293,7 +310,7 @@ function doneWorkouts() {
   const done = db
     .select()
     .from(workouts)
-    .where(and(eq(workouts.status, 'done'), isNull(workouts.deletedAt)))
+    .where(savedWorkout())
     .orderBy(desc(workouts.startedAt))
     .all();
   if (done.length === 0) return { done, byWorkout: new Map<string, Map<string, { exercise: Exercise; sets: SetRow[] }>>() };
@@ -378,7 +395,7 @@ export function routineList(): RoutineSummary[] {
     db
       .select({ routineId: workouts.routineId, at: max(workouts.startedAt) })
       .from(workouts)
-      .where(and(eq(workouts.status, 'done'), isNull(workouts.deletedAt)))
+      .where(savedWorkout())
       .groupBy(workouts.routineId)
       .all()
       .map((r) => [r.routineId, r.at]),
@@ -415,13 +432,7 @@ export function deleteRoutine(id: string) {
   });
 }
 
-export function moveRoutine(list: Routine[], index: number, dir: -1 | 1) {
-  const order = swapped(list.map((r) => r.id), index, dir);
-  if (!order) return;
-  db.transaction((tx) => {
-    order.forEach((id, position) => tx.update(routines).set({ position }).where(eq(routines.id, id)).run());
-  });
-}
+export const moveRoutine = (list: Routine[], index: number, dir: -1 | 1) => move(routines, list.map((r) => r.id), index, dir);
 
 export function addRoutineExercises(routineId: string, exerciseIds: string[]) {
   db.transaction((tx) => {
@@ -441,13 +452,7 @@ export function removeRoutineRow(id: string) {
   db.update(routineExercises).set({ deletedAt: Date.now() }).where(eq(routineExercises.id, id)).run();
 }
 
-export function moveRoutineRow(rows: RoutineRow[], index: number, dir: -1 | 1) {
-  const order = swapped(rows.map((r) => r.id), index, dir);
-  if (!order) return;
-  db.transaction((tx) => {
-    order.forEach((id, position) => tx.update(routineExercises).set({ position }).where(eq(routineExercises.id, id)).run());
-  });
-}
+export const moveRoutineRow = (rows: RoutineRow[], index: number, dir: -1 | 1) => move(routineExercises, rows.map((r) => r.id), index, dir);
 
 // Thay toàn bộ bài của routine, khi cập nhật routine theo buổi vừa xong.
 export function replaceRoutineItems(routineId: string, items: RoutineItem[]) {
@@ -461,13 +466,13 @@ export function replaceRoutineItems(routineId: string, items: RoutineItem[]) {
   });
 }
 
-// Đếm mọi dòng set, kể cả set chưa tích: bỏ qua bài hay set không tính là lệch khỏi routine.
-const setCounts = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.exercise.id, sets: i.sets.length }));
+// Đếm mọi dòng set, kể cả set chưa tích (bỏ qua bài hay set không tính là lệch), kèm thời gian nghỉ sửa trong buổi.
+const sessionItems = (items: WorkoutItem[]) => items.map((i) => ({ exerciseId: i.exercise.id, sets: i.sets.length, restSeconds: i.restSeconds }));
 
 // Routine mới nếu buổi lệch khỏi routine gốc (routine còn tồn tại), không thì null.
 export function routineUpdateFor(workout: Workout, items: WorkoutItem[]): RoutineItem[] | null {
   if (!workout.routineId || !getRoutine(workout.routineId)) return null;
-  return routineUpdate(routineRows(workout.routineId).map(toItem), setCounts(items));
+  return routineUpdate(routineRows(workout.routineId).map(toItem), sessionItems(items));
 }
 
 // Huy hiệu kỷ lục của từng set trong buổi, so với các buổi bắt đầu trước buổi này.
@@ -544,6 +549,7 @@ export function dumpTables(): Tables {
 // Thay toàn bộ dữ liệu trong một transaction: dòng nào lỗi thì giữ nguyên dữ liệu cũ.
 export function restoreTables(tables: Tables) {
   db.transaction((tx) => {
+    // Chỗ duy nhất xóa cứng (ngoại lệ của xóa mềm): bản sao chứa mọi dòng kể cả dòng đã xóa mềm, nên không mất gì.
     for (const t of [...TABLES].reverse()) {
       if (t === 'settings') tx.delete(settings).where(notInArray(settings.key, DEVICE_SETTINGS)).run();
       else tx.delete(backupTables[t]).run();
@@ -551,15 +557,19 @@ export function restoreTables(tables: Tables) {
     for (const t of TABLES) {
       // Chèn từng lô để không vượt giới hạn số tham số của một câu lệnh SQLite.
       for (let i = 0; i < tables[t].length; i += 50) {
+        // shortcut: `as any` vì TS không ghép được kiểu dòng với bảng khi t là union; dòng đã qua parseBackup (chỉ kiểm khung file).
+        // Viết hàm chèn riêng cho từng bảng nếu cần kiểm từng cột.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         tx.insert(backupTables[t]).values(tables[t].slice(i, i + 50) as any).run();
       }
     }
+    // Bản sao làm lúc đang tập chứa buổi dở đã cũ: hủy như nút "Hủy buổi tập", để khôi phục không mở lại đồng hồ đã chạy nhiều ngày.
+    tx.update(workouts).set({ deletedAt: Date.now(), ...noRest }).where(and(eq(workouts.status, 'active'), isNull(workouts.deletedAt))).run();
   });
   // File cũ có thể thiếu bài có sẵn của bản app mới.
   seed();
 }
 
 export function doneWorkoutCount(): number {
-  return db.select({ n: count() }).from(workouts).where(and(eq(workouts.status, 'done'), isNull(workouts.deletedAt))).get()?.n ?? 0;
+  return db.select({ n: count() }).from(workouts).where(savedWorkout()).get()?.n ?? 0;
 }

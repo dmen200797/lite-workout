@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { initialSetCount, type PrevSet, previousLabel, previousSets } from './previous.ts';
+import { initialSetCount, occurrences, type PrevSet, previousLabel, previousSets } from './previous.ts';
 
 const set = (weightKg: number, reps: number): PrevSet => ({ setType: 'normal', weightKg, reps, durationSec: null, distanceM: null });
 const push = { routineId: 'push', endedAt: 300, sets: [set(60, 10), set(70, 8)] };
@@ -16,6 +16,19 @@ test('buổi trống lấy lần gần nhất có bài, bất kể routine', () 
 test('buổi từ routine chỉ xét các buổi cùng routine', () => {
   assert.deepEqual(previousSets([push, heavy, free], 'push'), push.sets);
   assert.deepEqual(previousSets([heavy, free], 'push'), []);
+});
+
+test('bài lặp lại trong buổi: lần thứ n lấy lần thứ n của buổi trước, không có thì trống', () => {
+  const twice = { routineId: null, endedAt: 500, sets: [set(100, 3), set(80, 8), set(80, 8)], parts: [[set(100, 3)], [set(80, 8), set(80, 8)]] };
+  assert.deepEqual(previousSets([push, twice], null), [set(100, 3)]);
+  assert.deepEqual(previousSets([push, twice], null, 1), [set(80, 8), set(80, 8)]);
+  assert.deepEqual(previousSets([push, twice], null, 2), []);
+  assert.deepEqual(previousSets([push], null, 1), []);
+});
+
+test('đếm lần xuất hiện của bài, tính cả bài đã có trong buổi', () => {
+  assert.deepEqual(occurrences(['a', 'b', 'a', 'a']), [0, 0, 1, 2]);
+  assert.deepEqual(occurrences(['a', 'b'], ['a', 'c']), [1, 0]);
 });
 
 test('số set tạo sẵn khi thêm bài: bằng lần trước, chưa tập thì 1', () => {

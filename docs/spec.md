@@ -86,7 +86,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Buổi trống (không theo routine) có tên mặc định "Buổi tập dd/mm", sửa được ở màn tóm tắt. Buổi từ routine lấy tên routine.
 - Thêm bài: chọn nhiều bài một lúc. Mỗi bài tạo sẵn số set bằng lần tập gần nhất của bài đó; chưa tập lần nào thì 1 set.
 - "Thêm set" chép kg và số lần của set ngay trên.
-- Cột "Lần trước": lấy từ buổi đã kết thúc gần nhất có bài này. Buổi từ routine chỉ xét các buổi của cùng routine; buổi trống xét mọi buổi. Set thứ n khớp set đã xong thứ n của lần đó, tính cả set khởi động; không có thì hiện "–".
+- Cột "Lần trước": lấy từ buổi đã kết thúc gần nhất có bài này. Buổi từ routine chỉ xét các buổi của cùng routine; buổi trống xét mọi buổi. Set thứ n khớp set đã xong thứ n của lần đó, tính cả set khởi động; không có thì hiện "–". Bài xuất hiện nhiều lần trong buổi: lần thứ n khớp lần thứ n của buổi đó, thời gian nghỉ từ routine cũng vậy (Sửa 2026-12-17).
 - Đánh dấu xong khi ô còn trống: điền theo "Lần trước" nếu có; nếu không thì không cho đánh dấu và đưa con trỏ tới ô trống. Bài trọng lượng cơ thể được để trống kg.
 - Loại set: chạm ký hiệu set mở bảng chọn loại (có nút xóa set). Set khởi động ghi K và không được đánh số.
 - Bài trọng lượng cơ thể: cột "+kg", bàn phím có thêm phím ± để nhập tạ trừ (máy hỗ trợ).
@@ -95,18 +95,18 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Đồng hồ nghỉ:
   - Đánh dấu xong set thì chạy đồng hồ theo bài đó, thay đồng hồ đang chạy (nếu có).
   - Bỏ đánh dấu set không ảnh hưởng đồng hồ đang chạy. Sửa kg hoặc số lần của set đã xong thì set vẫn xong, không chạy lại đồng hồ. Đánh dấu xong lại thì chạy lại từ đầu.
-  - Hết giờ khi đang mở app: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
-  - Hết giờ khi app ở nền hoặc tắt màn hình: thông báo hẹn sẵn, rung kèm âm báo mặc định.
+  - Hết giờ khi đang ở màn đang tập: rung, âm báo, thanh nghỉ đổi thành "Hết giờ nghỉ" khoảng 3 giây rồi ẩn; không hiện thông báo hệ thống.
+  - Hết giờ khi app ở nền, tắt màn hình hoặc đang mở màn khác: thông báo hẹn sẵn, rung kèm âm báo mặc định. Quay lại màn đang tập sau đó thì không rung lần nữa (Sửa 2026-12-17).
 - Thông báo thường trực: tên buổi và đồng hồ chạy từng giây (module native `modules/workout-notification`): đang nghỉ thì "Đang nghỉ" đếm ngược tới giờ hết nghỉ, không nghỉ thì "Đang tập" đếm lên từ giờ bắt đầu; hết nghỉ khi app đã đóng thì tự đổi sang đếm lên. Chạm để mở buổi tập. Các nút thao tác trên thông báo (xong set, ±15 giây, bỏ qua) để sau MVP.
-- Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ".
+- Quyền Android: lần đầu bắt đầu buổi tập thì xin quyền thông báo và hướng dẫn tắt tối ưu pin cho Lite (điện thoại Samsung: đặt pin "Không hạn chế", không cho vào "Ứng dụng ngủ"). Báo thức đúng giây dùng quyền báo thức chính xác; APK cài ngoài Play nên được khai báo trực tiếp. Bị từ chối thì app vẫn chạy và hiện nhắc "Báo nghỉ có thể trễ" ở màn đang tập, kèm lý do: chưa cho thông báo, hoặc pin chưa "Không hạn chế". Quyền báo thức chính xác (`USE_EXACT_ALARM`) hệ thống cấp sẵn khi cài nên không kiểm; "Ứng dụng ngủ" của Samsung không đọc được.
 - Bỏ bài khỏi buổi: chỉ hỏi xác nhận khi bài đã có set xong.
-- Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm). Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
+- Kết thúc buổi: các set chưa xong bị bỏ (xóa mềm), bài không còn set nào xong cũng bị bỏ; lưu lại buổi đang sửa cũng vậy. Buổi không có set nào xong thì không cho lưu, chỉ cho hủy. Hủy buổi hỏi xác nhận rồi xóa mềm.
 
 **Routine và lịch sử: quy tắc chi tiết (chốt 2026-12-15)**
 
 - Routine chỉ lưu bài, thứ tự, số set dự kiến (mặc định 3) và thời gian nghỉ riêng; không có reps hay kg mục tiêu. Đổi thứ tự bài và thứ tự routine bằng nút lên/xuống.
 - Bắt đầu từ routine: mỗi bài tạo đủ số set dự kiến; kg và số lần điền sẵn theo set tương ứng của lần tập routine gần nhất, set chưa tích xong. Lần trước không có set tương ứng thì để trống.
-- Kết thúc buổi từ routine mà buổi lệch khỏi routine thì hỏi "Cập nhật routine?" như Hevy. Lệch là thêm hoặc xóa bài, hoặc số dòng set của bài (kể cả set chưa tích) khác số set dự kiến. Bỏ qua bài hay set (để đó không tích), đổi thứ tự bài và sửa thời gian nghỉ trong buổi không tính là lệch. Cập nhật: số set dự kiến theo số dòng set, bài bỏ qua giữ nguyên, bài bị xóa khỏi buổi bị bỏ, giữ thứ tự routine, bài mới thêm vào cuối với thời gian nghỉ để trống. Điều kiện lệch tính trước khi set chưa tích bị xóa mềm lúc lưu. Routine đã xóa thì không hỏi. (Sửa 2026-12-16.)
+- Kết thúc buổi từ routine mà buổi lệch khỏi routine thì hỏi "Cập nhật routine?" như Hevy. Lệch là thêm hoặc xóa bài, hoặc số dòng set của bài (kể cả set chưa tích) khác số set dự kiến, hoặc thời gian nghỉ sửa trong buổi khác thời gian nghỉ của bài trong routine. Bỏ qua bài hay set (để đó không tích) và đổi thứ tự bài không tính là lệch. Cập nhật: số set dự kiến theo số dòng set, thời gian nghỉ theo giá trị đã sửa trong buổi (không sửa thì giữ của routine), bài bỏ qua giữ nguyên, bài bị xóa khỏi buổi bị bỏ, giữ thứ tự routine, bài mới thêm vào cuối với thời gian nghỉ đã sửa (không sửa thì để trống). Điều kiện lệch tính trước khi set chưa tích bị xóa mềm lúc lưu. Routine đã xóa thì không hỏi. (Sửa 2026-12-16; thời gian nghỉ tính là lệch từ 2026-12-17.)
 - "Lưu thành routine mới" ở màn kết thúc buổi và màn chi tiết buổi. Buổi trống được gắn vào routine mới để lần đầu tập routine có cột "Lần trước".
 - Sửa buổi đã lưu dùng lại màn đang tập, không đồng hồ và không thông báo; giờ bắt đầu và kết thúc giữ nguyên. Sửa buổi cũ không hỏi cập nhật routine.
 - Xóa routine và xóa buổi là xóa mềm, có hỏi xác nhận. Buổi cũ giữ liên kết tới routine đã xóa.
@@ -165,7 +165,7 @@ Giai đoạn 5 tách hai bản (chốt 2026-12-16): `v0.6` xuất/nhập file JS
 - Xuất: chọn thư mục mỗi lần (không nhớ thư mục), lưu `lite-YYYY-MM-DD-HHmm.json` theo giờ trên máy. Luôn cho xuất, kể cả khi đang tập.
 - Nhập: chặn khi đang có buổi tập dở ("Kết thúc hoặc hủy buổi đang tập trước"). Chỉ kiểm tra khung file (đúng `app`, `format`, đủ 7 bảng dạng mảng); file từ bản app mới hơn (schema lớn hơn) thì từ chối, bảo cập nhật app; file cũ hơn thì nhận, cột thiếu lấy mặc định, rồi chạy lại phần chèn bài có sẵn.
 - Hộp xác nhận ghi ngày xuất, số buổi đã lưu và số routine (không tính dòng đã xóa và buổi đang tập), nút "Khôi phục" màu đỏ.
-- Khôi phục xóa hết rồi chèn lại trong một transaction; lỗi ở dòng nào thì dữ liệu trên máy giữ nguyên.
+- Khôi phục xóa hết rồi chèn lại trong một transaction; lỗi ở dòng nào thì dữ liệu trên máy giữ nguyên. Buổi tập dở có trong bản sao (bản làm lúc đang tập) bị hủy như nút "Hủy buổi tập" (Sửa 2026-12-17).
 - Trước khi thay, app lưu dữ liệu hiện tại vào bộ nhớ riêng (chỉ một bản). Cài đặt có dòng "Khôi phục dữ liệu trước lần nhập gần nhất", chỉ hiện khi có bản này, đi qua cùng hộp xác nhận.
 - Cài đặt có mục "Dữ liệu" gồm "Xuất file JSON", "Nhập từ file JSON" và dòng ở trên. Xuất file tay không tính là sao lưu; dòng "Sao lưu gần nhất" ở Hồ sơ vẫn ẩn đến `v0.7`.
 - Khóa settings thuộc về máy (`googleEmail`, `driveBackupAt`, `driveBackupHash`) không xuất và giữ nguyên khi khôi phục.

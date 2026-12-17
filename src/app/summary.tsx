@@ -62,7 +62,7 @@ function SummaryOf({ workout }: { workout: Workout }) {
     if (asRoutine) return commit(() => saveAsRoutine(workout, items));
     const update = routineUpdateFor(workout, items);
     if (!update) return commit();
-    Alert.alert(`Cập nhật routine «${getRoutine(workout.routineId!)!.name}»?`, 'Buổi này khác routine về bài hoặc số set. Cập nhật để lần sau bắt đầu theo buổi này.', [
+    Alert.alert(`Cập nhật routine «${getRoutine(workout.routineId!)!.name}»?`, 'Buổi này khác routine về bài, số set hoặc thời gian nghỉ. Cập nhật để lần sau bắt đầu theo buổi này.', [
       { text: 'Giữ nguyên', onPress: () => commit() },
       { text: 'Cập nhật', onPress: () => commit(() => replaceRoutineItems(workout.routineId!, update)) },
     ]);
@@ -91,6 +91,9 @@ function SummaryOf({ workout }: { workout: Workout }) {
             </View>
             <MuscleMap levels={muscleLevels(done)} width={64} gap={8} vertical />
           </View>
+        )}
+        {done.length > 0 && (
+          <Text style={{ color: navy.muted, fontSize: 11, textAlign: 'center', marginTop: -12, marginBottom: 20 }}>Mô hình cơ: Z-Anatomy và BodyParts3D, CC BY-SA 4.0. Đã dựng thành ảnh.</Text>
         )}
         {records.length > 0 && (
           <View style={{ backgroundColor: colors.warnCard, borderColor: colors.warnLine, borderWidth: 1, borderRadius: 12, padding: 14, gap: 8, marginBottom: 20 }}>

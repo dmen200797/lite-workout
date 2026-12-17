@@ -5,15 +5,29 @@ import { formatClock, formatKg, formatKm } from './input.ts';
 
 export type PrevSet = { setType: SetType; weightKg: number | null; reps: number | null; durationSec: number | null; distanceM: number | null };
 // Một buổi đã kết thúc có bài này; sets là các set đã xong của bài, theo thứ tự.
-export type PastWorkout = { routineId: string | null; endedAt: number; sets: PrevSet[] };
+// parts: set chia theo từng lần bài xuất hiện trong buổi (bài lặp lại); không có thì coi như một lần.
+export type PastWorkout = { routineId: string | null; endedAt: number; sets: PrevSet[]; parts?: PrevSet[][] };
 
-export function previousSets(history: PastWorkout[], routineId: string | null): PrevSet[] {
+// occurrence: lần xuất hiện thứ mấy của bài trong buổi hiện tại (0 là lần đầu); lần thứ n lấy lần thứ n của buổi trước.
+export function previousSets(history: PastWorkout[], routineId: string | null, occurrence = 0): PrevSet[] {
   let latest: PastWorkout | undefined;
   for (const w of history) {
     if (routineId !== null && w.routineId !== routineId) continue;
     if (!latest || w.endedAt > latest.endedAt) latest = w;
   }
-  return latest?.sets ?? [];
+  if (!latest) return [];
+  return (latest.parts ?? [latest.sets])[occurrence] ?? [];
+}
+
+// Lần xuất hiện thứ mấy của từng bài trong danh sách (0 là lần đầu), theo thứ tự.
+export function occurrences(exerciseIds: string[], already: string[] = []): number[] {
+  const seen = new Map<string, number>();
+  for (const id of already) seen.set(id, (seen.get(id) ?? 0) + 1);
+  return exerciseIds.map((id) => {
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    return n;
+  });
 }
 
 export function initialSetCount(prev: PrevSet[]): number {

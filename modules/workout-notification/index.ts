@@ -5,6 +5,7 @@ import { requireOptionalNativeModule } from 'expo';
 type Native = {
   show(title: string, startedAt: number, restEndsAt: number | null): void;
   hide(): void;
+  batteryUnrestricted(): boolean;
 };
 
 // null khi bản build không có module (không bao giờ xảy ra với APK, nhưng không được làm hỏng buổi tập).

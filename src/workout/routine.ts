@@ -6,17 +6,23 @@ export type RoutineItem = { exerciseId: string; targetSets: number; restSeconds:
 
 // Routine mới theo buổi vừa xong, hoặc null nếu buổi không lệch khỏi routine.
 // sets là số dòng set của bài trong buổi, kể cả set chưa tích: bỏ qua bài hay set không tính là lệch.
-// Lệch khi thêm, bớt bài hoặc số dòng set khác số set dự kiến; đổi thứ tự bài và thời gian nghỉ sửa trong buổi không tính.
-// Cập nhật giữ thứ tự routine, bài mới thêm vào cuối với thời gian nghỉ để trống.
-export function routineUpdate(routine: RoutineItem[], session: { exerciseId: string; sets: number }[]): RoutineItem[] | null {
+// restSeconds là thời gian nghỉ sửa trong buổi, null nếu không sửa.
+// Lệch khi thêm, bớt bài, số dòng set khác số set dự kiến, hoặc sửa thời gian nghỉ khác routine; đổi thứ tự bài không tính.
+// Cập nhật giữ thứ tự routine, bài mới thêm vào cuối với thời gian nghỉ đã sửa (không sửa thì để trống).
+export function routineUpdate(routine: RoutineItem[], session: { exerciseId: string; sets: number; restSeconds: number | null }[]): RoutineItem[] | null {
   const unused = session.filter((d) => d.sets > 0);
   const kept = routine.flatMap((r) => {
     // Bài lặp lại trong routine thì khớp lần lượt theo thứ tự.
     const i = unused.findIndex((d) => d.exerciseId === r.exerciseId);
-    return i >= 0 ? [{ ...r, targetSets: unused.splice(i, 1)[0].sets }] : [];
+    if (i < 0) return [];
+    const d = unused.splice(i, 1)[0];
+    return [{ ...r, targetSets: d.sets, restSeconds: d.restSeconds ?? r.restSeconds }];
   });
-  const next = [...kept, ...unused.map((d) => ({ exerciseId: d.exerciseId, targetSets: d.sets, restSeconds: null }))];
-  const same = !unused.length && kept.length === routine.length && kept.every((k, i) => k.targetSets === routine[i].targetSets);
+  const next = [...kept, ...unused.map((d) => ({ exerciseId: d.exerciseId, targetSets: d.sets, restSeconds: d.restSeconds }))];
+  const same =
+    !unused.length &&
+    kept.length === routine.length &&
+    kept.every((k, i) => k.targetSets === routine[i].targetSets && k.restSeconds === routine[i].restSeconds);
   return same ? null : next;
 }
 

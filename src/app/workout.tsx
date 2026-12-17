@@ -7,12 +7,12 @@ import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
 import { Button, colors, IconButton, num, RecordChips, Sheet, styles } from '../ui';
 import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, type Key, parseClock, parseKg, pressKey } from '../workout/input';
 import { confirmRemove } from '../workout/confirm';
-import { notificationsGranted, syncWorkoutNotifications } from '../workout/notify';
+import { restAlertWarning, setRestBarShown, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
 import { platesText } from '../workout/plates';
 import { previousLabel } from '../workout/previous';
 import { type Metric, recordParts } from '../workout/records';
-import { noRest, restRemaining } from '../workout/rest';
+import { noRest, restJustEnded, restRemaining } from '../workout/rest';
 import { setMarks } from '../workout/sets';
 import {
   activeWorkout,
@@ -94,7 +94,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const [typeFor, setTypeFor] = useState<SetRow | null>(null);
   const [menuFor, setMenuFor] = useState<WorkoutItem | null>(null);
   const [restFor, setRestFor] = useState<WorkoutItem | null>(null);
-  const [granted, setGranted] = useState(true);
+  const [warning, setWarning] = useState<string | null>(null);
   const editing = workout.status === 'done';
 
   // Thông báo thường trực: đặt lại khi mở buổi tập (kể cả sau khi máy khởi động lại).
@@ -106,19 +106,23 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   useFocusEffect(
     useCallback(() => {
       if (editing) return;
-      const check = () => notificationsGranted().then(setGranted);
+      setRestBarShown(true);
+      const check = () => restAlertWarning().then(setWarning);
       check();
       const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
-      return () => sub.remove();
+      return () => {
+        setRestBarShown(false);
+        sub.remove();
+      };
     }, [editing]),
   );
 
-  // Hết giờ nghỉ khi đang mở app: rung và báo trên thanh nghỉ 3 giây (Q21).
+  // Hết giờ nghỉ khi đang ở màn này: rung và báo trên thanh nghỉ 3 giây (Q21).
   const left = restRemaining(workout, now);
   const lastLeft = useRef(left);
   const [doneFlashUntil, setDoneFlashUntil] = useState(0);
   useEffect(() => {
-    if (lastLeft.current > 0 && left === 0 && workout.restEndsAt !== null) {
+    if (restJustEnded(lastLeft.current, workout, now)) {
       Vibration.vibrate([0, 400, 200, 400]);
       setDoneFlashUntil(Date.now() + 3000);
     }
@@ -213,9 +217,9 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         )}
       </View>
 
-      {!granted && (
+      {warning && (
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warnBg, paddingLeft: 16 }}>
-          <Text style={{ flex: 1, color: colors.text, fontSize: 13 }}>Báo hết giờ nghỉ sẽ không hiện vì Lite chưa được phép gửi thông báo.</Text>
+          <Text style={{ flex: 1, color: colors.text, fontSize: 13 }}>{warning}</Text>
           <Button kind="ghost" label="Sửa" onPress={() => router.push('/permissions')} />
         </View>
       )}
