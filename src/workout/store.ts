@@ -176,7 +176,7 @@ export function pastWorkouts(exerciseIds: string[], before?: number): Map<string
       past.parts.push([]);
       lastItem.set(key, r.itemId);
     }
-    const set = { setType: r.setType, weightKg: r.weightKg, reps: r.reps, durationSec: r.durationSec, distanceM: r.distanceM };
+    const set = { setType: r.setType, weightKg: r.weightKg, reps: r.reps, durationSec: r.durationSec, distanceM: r.distanceM, rpe: r.rpe };
     past.sets.push(set);
     past.parts[past.parts.length - 1].push(set);
   }
