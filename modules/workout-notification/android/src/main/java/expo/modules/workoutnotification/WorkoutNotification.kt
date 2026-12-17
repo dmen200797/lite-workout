@@ -23,8 +23,10 @@ import java.io.File
 
 // Thông báo thường trực của buổi tập, có đồng hồ do hệ thống tự chạy từng giây (Chronometer).
 // Đang nghỉ: đếm ngược tới giờ hết nghỉ, nút −15 giây, +15 giây, Bỏ qua. Không nghỉ: đếm lên từ giờ bắt đầu buổi, nút "Xong set".
-// Nút chạy cả khi app đã bị đóng nên ghi thẳng vào SQLite. JS tính sẵn chuỗi set sẽ tích (steps, xem notifySteps.ts)
-// và trạng thái được lưu trong SharedPreferences để các BroadcastReceiver đọc lại.
+// JS tính sẵn chuỗi set sẽ tích (steps, xem notifySteps.ts); trạng thái lưu trong SharedPreferences để các BroadcastReceiver đọc lại.
+// App đang chạy thì nút chuyển cho JS ghi bằng expo-sqlite; app đã bị đóng thì Kotlin ghi thẳng vào SQLite.
+// Không bao giờ ghi bằng SQLite của Android khi expo-sqlite đang mở file: hai bản SQLite trong cùng tiến trình
+// làm hỏng khóa file WAL (sqlite.org/howtocorrupt.html, mục 2.2.3) và JS không thấy dữ liệu mới.
 object WorkoutNotification {
   // Trùng kênh "workout" và "rest" mà JS tạo bằng expo-notifications (tên, mức quan trọng và kiểu rung do JS đặt).
   private const val CHANNEL = "workout"
@@ -42,8 +44,8 @@ object WorkoutNotification {
 
   // Màn đang tập đang hiện (màn đó tự rung và đổi thanh nghỉ khi hết giờ). Mất khi tiến trình bị đóng: khi đó coi như không hiện.
   @Volatile var restBarShown = false
-  // Báo JS (nếu app đang chạy) đọc lại buổi sau khi nút trên thông báo ghi vào SQLite.
-  @Volatile var onChange: (() -> Unit)? = null
+  // Có khi app đang chạy (module JS đã tạo): nút trên thông báo chuyển cho JS (action, setId).
+  @Volatile var onAction: ((String, String?) -> Unit)? = null
 
   class State(val workoutId: String, val title: String, val startedAt: Long, var restEndsAt: Long?, var steps: JSONArray)
 
@@ -117,10 +119,20 @@ object WorkoutNotification {
     val now = System.currentTimeMillis()
     val restEndsAt = s.restEndsAt
     val resting = restEndsAt != null && restEndsAt > now
+    val step = s.steps.optJSONObject(0)
+    val valid = when (action) {
+      ACTION_DONE -> !resting && step != null && step.optBoolean("ready")
+      ACTION_MINUS, ACTION_PLUS, ACTION_SKIP -> resting
+      else -> false
+    }
+    if (!valid) return false
+    onAction?.let {
+      it(action.substringAfterLast('.').lowercase(), step?.optString("setId"))
+      return true
+    }
     when (action) {
       ACTION_DONE -> {
-        val step = s.steps.optJSONObject(0) ?: return false
-        if (resting || !step.optBoolean("ready")) return false
+        step!!
         val restSec = step.optLong("restSec")
         val v = step.optJSONObject("values")
         val ticked = write(context) { db ->
@@ -142,7 +154,6 @@ object WorkoutNotification {
         if (ticked) s.restEndsAt = now + restSec * 1000
       }
       ACTION_MINUS, ACTION_PLUS -> {
-        if (!resting) return false
         val delta = if (action == ACTION_PLUS) 15L else -15L
         val end = restEndsAt!! + delta * 1000
         // Như shiftRest ở src/workout/rest.ts: rút ngắn tới hết nghỉ thì kết thúc nghỉ, không báo.
@@ -153,7 +164,6 @@ object WorkoutNotification {
         s.restEndsAt = if (end <= now) null else end
       }
       ACTION_SKIP -> {
-        if (!resting) return false
         write(context) { db -> setRest(db, s.workoutId, null, null) } ?: return false
         s.restEndsAt = null
       }
@@ -161,7 +171,6 @@ object WorkoutNotification {
     }
     NotificationManagerCompat.from(context).cancel(TAG, REST_ID)
     show(context, s)
-    onChange?.invoke()
     return true
   }
 
@@ -302,18 +311,20 @@ class WorkoutNotificationModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("WorkoutNotification")
 
-    Events("onChange")
+    Events("onAction")
 
     OnCreate {
-      WorkoutNotification.onChange = { sendEvent("onChange") }
+      WorkoutNotification.onAction = { action, setId -> sendEvent("onAction", mapOf("action" to action, "setId" to setId)) }
     }
 
     OnDestroy {
-      WorkoutNotification.onChange = null
+      WorkoutNotification.onAction = null
     }
 
     // steps: chuỗi set JSON do tickSteps (notifySteps.ts) tính.
     Function("show") { workoutId: String, title: String, startedAt: Double, restEndsAt: Double?, steps: String ->
+      // Mở lại app hoặc đổi buổi thì gỡ báo "Hết giờ nghỉ" cũ (như bản v0.8).
+      NotificationManagerCompat.from(context).cancel(WorkoutNotification.TAG, 2)
       WorkoutNotification.show(context, WorkoutNotification.State(workoutId, title, startedAt.toLong(), restEndsAt?.toLong(), JSONArray(steps)))
     }
 

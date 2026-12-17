@@ -1,7 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, lt, max, notInArray } from 'drizzle-orm';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useEffect, useMemo, useReducer } from 'react';
-import { AppState } from 'react-native';
 
 import journal from '../../drizzle/meta/_journal.json';
 import { db } from '../db';
@@ -9,7 +8,7 @@ import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { seed } from '../db/seed';
 import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
-import { addNotificationChangeListener } from './notify';
+import { syncWorkoutNotifications } from './notify';
 import { initialSetCount, occurrences, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
@@ -35,14 +34,7 @@ export function useQuery<T>(fn: () => T, deps: unknown[] = []): T {
   const [version, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const sub = addDatabaseChangeListener(() => bump());
-    // Nút trên thông báo ghi thẳng vào SQLite từ Kotlin: đọc lại ngay, và khi quay lại app.
-    const native = addNotificationChangeListener(() => bump());
-    const app = AppState.addEventListener('change', (s) => s === 'active' && bump());
-    return () => {
-      sub.remove();
-      native?.remove();
-      app.remove();
-    };
+    return () => sub.remove();
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(fn, [version, ...deps]);
@@ -235,6 +227,23 @@ export function updateSet(id: string, patch: Partial<Pick<SetRow, 'setType' | 'w
 
 export function deleteSet(id: string) {
   db.update(sets).set({ deletedAt: Date.now() }).where(eq(sets.id, id)).run();
+}
+
+// Nút trên thông báo khi app đang chạy: Kotlin chuyển cho JS ghi bằng expo-sqlite, làm như nút trong app.
+// setId: set thông báo đang ghi "Tiếp"; đã tích hoặc đã xóa thì bỏ qua.
+export function notificationAction(action: 'done' | 'minus' | 'plus' | 'skip', setId: string | null, now = Date.now()) {
+  const workout = activeWorkout();
+  if (!workout) return;
+  if (action === 'done') {
+    for (const item of workoutItems(workout)) {
+      const index = item.sets.findIndex((s) => s.id === setId);
+      if (index >= 0 && !item.sets[index].completed) toggle(workout, item, index, now);
+    }
+  } else if (action === 'skip') setRest(workout.id, noRest);
+  else shiftWorkoutRest(workout, action === 'plus' ? 15 : -15, now);
+  // Màn đang tập có thể không mở: tự cập nhật thông báo.
+  const after = activeWorkout();
+  if (after) syncWorkoutNotifications(after, notificationSteps(workoutItems(after)));
 }
 
 // Chuỗi set nút "Xong set" trên thông báo sẽ tích.

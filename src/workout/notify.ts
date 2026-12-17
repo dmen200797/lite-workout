@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 
-import WorkoutNotification from '../../modules/workout-notification';
+import WorkoutNotification, { type NotificationAction } from '../../modules/workout-notification';
 import type { Step } from './notifySteps.ts';
 import type { Rest } from './rest.ts';
 
@@ -55,9 +55,9 @@ export async function clearWorkoutNotifications() {
   ]).catch((e) => console.warn(e));
 }
 
-// Nút trên thông báo vừa ghi vào SQLite (expo-sqlite không biết thay đổi từ Kotlin).
-export function addNotificationChangeListener(listener: () => void) {
-  return WorkoutNotification?.addListener('onChange', listener);
+// Nút trên thông báo khi app đang chạy (xem notificationAction ở store.ts).
+export function addNotificationActionListener(listener: (e: NotificationAction) => void) {
+  return WorkoutNotification?.addListener('onAction', listener);
 }
 
 export async function notificationsGranted(): Promise<boolean> {
