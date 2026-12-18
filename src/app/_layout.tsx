@@ -9,7 +9,7 @@ import { db } from '../db';
 import { seed } from '../db/seed';
 import { colors, Screen } from '../ui';
 import { backupToDrive } from '../workout/backupDrive';
-import { addNotificationActionListener, setupNotifications } from '../workout/notify';
+import { addNotificationActionListener, dismissRestAlert, setupNotifications } from '../workout/notify';
 import { notificationAction } from '../workout/store';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bg } };
@@ -42,7 +42,11 @@ export default function Layout() {
   useEffect(() => {
     if (!seeded) return;
     const sub = addNotificationActionListener((e) => notificationAction(e.action, e.setId));
-    return () => sub?.remove();
+    const active = AppState.addEventListener('change', (state) => state === 'active' && dismissRestAlert());
+    return () => {
+      sub?.remove();
+      active.remove();
+    };
   }, [seeded]);
 
   const failure = error ?? seedError;

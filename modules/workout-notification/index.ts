@@ -8,6 +8,7 @@ declare class Native extends NativeModule<{ onAction: (e: NotificationAction) =>
   // steps: JSON của chuỗi set do tickSteps (src/workout/notifySteps.ts) tính.
   show(workoutId: string, title: string, startedAt: number, restEndsAt: number | null, steps: string): void;
   hide(): void;
+  dismissRestAlert(): void;
   setRestBarShown(shown: boolean): void;
   batteryUnrestricted(): boolean;
 }

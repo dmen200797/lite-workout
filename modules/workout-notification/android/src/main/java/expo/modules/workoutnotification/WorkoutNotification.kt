@@ -332,6 +332,10 @@ class WorkoutNotificationModule : Module() {
       WorkoutNotification.hide(context)
     }
 
+    Function("dismissRestAlert") {
+      NotificationManagerCompat.from(context).cancel(WorkoutNotification.TAG, WorkoutNotification.REST_ID)
+    }
+
     Function("setRestBarShown") { shown: Boolean ->
       WorkoutNotification.restBarShown = shown
     }

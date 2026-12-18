@@ -15,6 +15,11 @@ export function setRestBarShown(shown: boolean) {
   WorkoutNotification?.setRestBarShown(shown);
 }
 
+// Quay lại app thì gỡ báo "Hết giờ nghỉ" cũ (lúc đó đồng hồ nghỉ đã hiện trong app).
+export function dismissRestAlert() {
+  WorkoutNotification?.dismissRestAlert();
+}
+
 export function setupNotifications() {
   Notifications.setNotificationChannelAsync(WORKOUT, {
     name: 'Đang tập',
