@@ -33,7 +33,7 @@ object WorkoutNotification {
   private const val REST_CHANNEL = "rest"
   const val TAG = "lite-workout"
   private const val ID = 1
-  private const val REST_ID = 2
+  const val REST_ID = 2
   private const val PREFS = "workout-notification"
   private const val LOG = "WorkoutNotification"
   const val ACTION_DONE = "expo.modules.workoutnotification.DONE"
@@ -324,7 +324,7 @@ class WorkoutNotificationModule : Module() {
     // steps: chuỗi set JSON do tickSteps (notifySteps.ts) tính.
     Function("show") { workoutId: String, title: String, startedAt: Double, restEndsAt: Double?, steps: String ->
       // Mở lại app hoặc đổi buổi thì gỡ báo "Hết giờ nghỉ" cũ (như bản v0.8).
-      NotificationManagerCompat.from(context).cancel(WorkoutNotification.TAG, 2)
+      NotificationManagerCompat.from(context).cancel(WorkoutNotification.TAG, WorkoutNotification.REST_ID)
       WorkoutNotification.show(context, WorkoutNotification.State(workoutId, title, startedAt.toLong(), restEndsAt?.toLong(), JSONArray(steps)))
     }
 

@@ -28,14 +28,14 @@ export function setupNotifications() {
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     bypassDnd: false,
   });
+  // Báo hết giờ nghỉ hẹn bằng expo-notifications ở bản v0.8 trở về trước, nếu còn (giờ do module Kotlin hẹn).
+  Notifications.cancelScheduledNotificationAsync(REST).catch((e) => console.warn(e));
 }
 
 // Gọi mỗi khi buổi đang tập đổi (set, đồng hồ nghỉ) và khi mở lại buổi tập.
-export async function syncWorkoutNotifications(workout: { id: string; name: string; startedAt: number } & Rest, steps: Step[]) {
+export function syncWorkoutNotifications(workout: { id: string; name: string; startedAt: number } & Rest, steps: Step[]) {
   try {
     WorkoutNotification?.show(workout.id, workout.name, workout.startedAt, workout.restEndsAt, JSON.stringify(steps));
-    // Báo hết giờ nghỉ hẹn bằng expo-notifications ở bản v0.8 trở về trước, nếu còn.
-    await Notifications.cancelScheduledNotificationAsync(REST);
   } catch (e) {
     // Thông báo lỗi không được làm hỏng buổi tập; dữ liệu đã nằm trong SQLite.
     console.warn('Không đặt được thông báo', e);

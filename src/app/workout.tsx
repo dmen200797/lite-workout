@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -99,10 +99,17 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
   const [warning, setWarning] = useState<string | null>(null);
   const editing = workout.status === 'done';
 
-  // Thông báo thường trực: đặt lại mỗi khi buổi đổi (set, đồng hồ nghỉ) và khi mở buổi tập (kể cả sau khi máy khởi động lại).
+  // Thông báo thường trực: đặt lại khi nội dung đổi (chuỗi set, đồng hồ nghỉ) và khi mở buổi tập (kể cả sau khi máy khởi động lại).
+  // So theo nội dung vì mọi lần ghi SQLite đều tạo workout và items mới, còn Android bỏ bớt cập nhật khi một app gửi quá khoảng 5 lần mỗi giây.
+  const steps = useMemo(() => (editing ? [] : notificationSteps(items)), [items, editing]);
+  const notificationKey = useMemo(
+    () => JSON.stringify([workout.id, workout.name, workout.startedAt, workout.restEndsAt, steps]),
+    [workout, steps],
+  );
   useEffect(() => {
-    if (!editing) syncWorkoutNotifications(workout, notificationSteps(items));
-  }, [workout, items, editing]);
+    if (!editing) syncWorkoutNotifications(workout, steps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notificationKey, editing]);
 
   useFocusEffect(
     useCallback(() => {
