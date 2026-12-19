@@ -1,11 +1,14 @@
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
+import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 
 import { autoBackupDue, backupFileName, backupsToDelete, formatBackupAt, makeBackup } from './backup.ts';
 import { blockedByWorkout, confirmRestore } from './backupFile';
-import { deleteBackup, DriveError, downloadBackup, listBackups, uploadBackup } from './drive';
+import { deleteFile, DriveError, downloadBackup, downloadPhoto, listBackups, listPhotos, uploadBackup, uploadPhoto } from './drive';
 import { NeedSignIn, NoDriveAccess, signIn, signOut } from './google';
-import { doneWorkoutCount, dumpTables, getSetting, SCHEMA_VERSION, setSetting } from './store';
+import { photoSync } from './measurements.ts';
+import { photoFile } from './photos';
+import { doneWorkoutCount, dumpTables, getSetting, livePhotoNames, SCHEMA_VERSION, setSetting } from './store';
 
 // Sao lưu Google Drive: tự chạy sau mỗi buổi tập và khi mở app (mỗi ngày một lần nếu có thay đổi), giữ 10 bản.
 
@@ -51,8 +54,10 @@ async function backupOnce(reason: Reason) {
       });
       if (!due) return;
     }
+    // Ảnh trước, JSON sau: bản JSON trên Drive không nhắc tới ảnh chưa tải lên.
+    await syncPhotos();
     await uploadBackup(backupFileName(now), JSON.stringify(backup));
-    for (const id of backupsToDelete(await listBackups())) await deleteBackup(id);
+    for (const id of backupsToDelete(await listBackups())) await deleteFile(id);
     setSetting('driveBackupAt', String(now));
     setSetting('driveBackupHash', hash);
     if (reason === 'manual') Alert.alert('Đã sao lưu', `Lúc ${formatBackupAt(now)}, thư mục "Lite backups" trên Google Drive.`);
@@ -73,7 +78,7 @@ export async function driveBackupList() {
 export async function restoreFromDrive(id: string) {
   if (blockedByWorkout()) return;
   try {
-    confirmRestore(await downloadBackup(id));
+    confirmRestore(await downloadBackup(id), downloadMissingPhotos);
   } catch (e) {
     Alert.alert('Không tải được bản sao lưu', errorText(e));
   }
@@ -100,4 +105,56 @@ export function confirmSignOut(email: string) {
     { text: 'Không', style: 'cancel' },
     { text: 'Đăng xuất', style: 'destructive', onPress: () => signOut().catch((e) => Alert.alert('Không đăng xuất được', errorText(e))) },
   ]);
+}
+
+// Ảnh tiến độ: tải lên ảnh mới, xóa trên Drive ảnh đã xóa trên máy (quy tắc ở photoSync).
+async function syncPhotos() {
+  const plan = photoSync(
+    livePhotoNames().map((fileName) => ({ fileName, onDevice: photoFile(fileName).exists })),
+    await listPhotos(),
+  );
+  for (const name of plan.upload) await uploadPhoto(photoFile(name));
+  for (const id of plan.remove) await deleteFile(id);
+}
+
+// Tiến độ tải ảnh sau khi khôi phục từ Drive; null là không tải.
+type Progress = { done: number; total: number } | null;
+let progress: Progress = null;
+const listeners = new Set<() => void>();
+const setProgress = (p: Progress) => {
+  progress = p;
+  listeners.forEach((l) => l());
+};
+export const usePhotoDownload = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => progress,
+  );
+
+// Tải về ảnh có dòng mà máy chưa có file. Lỗi giữa chừng thì cho thử lại; lần sau chỉ tải ảnh còn thiếu.
+export async function downloadMissingPhotos() {
+  const missing = livePhotoNames().filter((n) => !photoFile(n).exists);
+  if (!missing.length) return;
+  setProgress({ done: 0, total: missing.length });
+  try {
+    const onDrive = new Map((await listPhotos()).map((f) => [f.name, f.id]));
+    let absent = 0;
+    for (const [i, name] of missing.entries()) {
+      const id = onDrive.get(name);
+      if (id) await downloadPhoto(id, photoFile(name));
+      else absent++;
+      setProgress({ done: i + 1, total: missing.length });
+    }
+    setProgress(null);
+    if (absent) Alert.alert('Thiếu ảnh trên Google Drive', `${absent} ảnh tiến độ không có trong thư mục "Lite backups/photos".`);
+  } catch (e) {
+    setProgress(null);
+    Alert.alert('Chưa tải xong ảnh tiến độ', errorText(e), [
+      { text: 'Để sau', style: 'cancel' },
+      { text: 'Thử lại', onPress: () => void downloadMissingPhotos() },
+    ]);
+  }
 }

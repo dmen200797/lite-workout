@@ -51,7 +51,8 @@ export function blockedByWorkout(): boolean {
   return true;
 }
 
-export function confirmRestore(text: string) {
+// after: chạy sau khi khôi phục xong (khôi phục từ Drive thì tải ảnh về).
+export function confirmRestore(text: string, after?: () => void) {
   const parsed = parseBackup(text, SCHEMA_VERSION);
   if ('error' in parsed) {
     return Alert.alert(
@@ -73,6 +74,7 @@ export function confirmRestore(text: string) {
           await beforeRestoreFile().write(backupText());
           restoreTables(parsed.backup.tables);
           Alert.alert('Đã khôi phục', `${workouts} buổi tập, ${routines} routine.`);
+          after?.();
         } catch (e) {
           Alert.alert('Không khôi phục được', `Dữ liệu trên máy vẫn giữ nguyên.\n${(e as Error).message}`);
         }

@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Image, Modal, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Polyline } from 'react-native-svg';
+
+import { linePoints } from './workout/measurements';
 
 // Màu theo bản thiết kế (màu đĩa tạ thi đấu trên nền tối).
 export const colors = {
@@ -79,6 +82,24 @@ export function IconButton({ label, glyph, onPress, color = colors.text }: { lab
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={styles.icon}>
       <Text style={{ color, fontSize: 26, lineHeight: 30 }}>{glyph}</Text>
     </Pressable>
+  );
+}
+
+// Biểu đồ đường, trục dọc từ nhỏ nhất đến lớn nhất; điểm cuối tô màu nhấn.
+export function LineChart({ values, height, color = colors.accent }: { values: number[]; height: number; color?: string }) {
+  const [width, setWidth] = useState(0);
+  const pts = width ? linePoints(values, width, height) : [];
+  return (
+    <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} importantForAccessibility="no-hide-descendants">
+      {width > 0 && (
+        <Svg width={width} height={height}>
+          <Polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={2} />
+          {pts.map((p, i) => (
+            <Circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4 : 2.5} fill={i === pts.length - 1 ? color : '#3A4452'} />
+          ))}
+        </Svg>
+      )}
+    </View>
   );
 }
 

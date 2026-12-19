@@ -84,3 +84,25 @@ export const settings = sqliteTable('settings', {
   key: text('key').notNull().unique(),
   value: text('value').notNull(),
 });
+
+// Chỉ số cơ thể (v0.12): mọi ô không bắt buộc; kg và cm, % mỡ là phần trăm. Bắp tay, đùi đo một bên.
+export const measurements = sqliteTable('measurements', {
+  ...base(),
+  date: text('date').notNull(), // YYYY-MM-DD theo giờ máy
+  weightKg: real('weight_kg'),
+  bodyFat: real('body_fat'),
+  waist: real('waist'),
+  chest: real('chest'),
+  arm: real('arm'),
+  thigh: real('thigh'),
+  hip: real('hip'),
+  neck: real('neck'),
+});
+
+// Ảnh tiến độ của một lần ghi, mỗi góc một ảnh; file ở photos/<fileName> trong bộ nhớ riêng của app.
+export const progressPhotos = sqliteTable('progress_photos', {
+  ...base(),
+  measurementId: text('measurement_id').notNull().references(() => measurements.id),
+  angle: text('angle').$type<'front' | 'side' | 'back'>().notNull(),
+  fileName: text('file_name').notNull(),
+});

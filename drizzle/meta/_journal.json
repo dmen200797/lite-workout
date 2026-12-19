@@ -29,6 +29,13 @@
       "when": 1797524732318,
       "tag": "0003_thin_hobgoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797700476714,
+      "tag": "0004_amusing_demogoblin",
+      "breakpoints": true
     }
   ]
 }

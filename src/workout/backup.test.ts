@@ -19,6 +19,8 @@ const tables: Tables = {
   workoutExercises: [row('we1', { workoutId: 'w1', exerciseId: 'e1' })],
   sets: [row('s1', { workoutExerciseId: 'we1', weightKg: 102.5, completed: true })],
   settings: [row('st1', { key: 'barKg', value: '15' })],
+  measurements: [row('m1', { date: '2026-12-01', weightKg: 72.5 })],
+  progressPhotos: [row('p1', { measurementId: 'm1', angle: 'front', fileName: 'p1.jpg' })],
 };
 
 test('file không phải JSON thì không hợp lệ', () => {
@@ -45,6 +47,16 @@ test('JSON không phải bản sao của Lite thì không hợp lệ', () => {
 test('file từ bản app mới hơn thì phải cập nhật app, từ bản cũ hơn thì nhận', () => {
   assert.deepEqual(parseBackup(JSON.stringify(makeBackup(tables, 3, exportedAt)), 2), { error: 'newer' });
   assert.ok('backup' in parseBackup(JSON.stringify(makeBackup(tables, 1, exportedAt)), 2));
+});
+
+test('bản sao từ app chưa có bảng chỉ số cơ thể thì coi hai bảng mới là rỗng', () => {
+  const { measurements: _m, progressPhotos: _p, ...old } = tables;
+  const result = parseBackup(JSON.stringify({ ...makeBackup(tables, 4, exportedAt), tables: old }), 5);
+  assert.ok('backup' in result);
+  assert.deepEqual(result.backup.tables.measurements, []);
+  assert.deepEqual(result.backup.tables.progressPhotos, []);
+  // Bản từ app đã có hai bảng mà thiếu thì là file hỏng.
+  assert.deepEqual(parseBackup(JSON.stringify({ ...makeBackup(tables, 5, exportedAt), tables: old }), 5), { error: 'invalid' });
 });
 
 test('bản app vừa xuất thì đọc lại được nguyên dữ liệu, kèm tóm tắt cho hộp xác nhận', () => {
