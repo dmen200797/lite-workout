@@ -10,7 +10,7 @@ import { seed } from '../db/seed';
 import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
 import { syncWorkoutNotifications } from './notify';
 import { initialSetCount, occurrences, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
-import { BAR_KG } from './plates.ts';
+import { BAR_KG, parsePlateSet, type PlateSet } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
 import type { ProfileWorkout } from './profile.ts';
@@ -54,6 +54,10 @@ export function defaultRest(): number {
 
 export function barKg(): number {
   return Number(getSetting('barKg') ?? BAR_KG);
+}
+
+export function plateSet(): PlateSet {
+  return parsePlateSet(getSetting('plates'));
 }
 
 export function activeWorkout(): Workout | undefined {
