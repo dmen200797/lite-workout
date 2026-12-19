@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
 
 import { type ExerciseType, setTypes, type SetType } from '../db/catalog';
 import { Button, colors, IconButton, num, RecordChips, Sheet, styles } from '../ui';
@@ -9,7 +10,7 @@ import { type Field, fieldPatch, fieldText, formatClock, formatKg, formatKm, typ
 import { confirmRemove } from '../workout/confirm';
 import { restAlertWarning, setRestBarShown, syncWorkoutNotifications } from '../workout/notify';
 import { workoutDate } from '../workout/history';
-import { platesText } from '../workout/plates';
+import { type PlateResult, plates, platesLabel, platesLines } from '../workout/plates';
 import { previousLabel, rpeLabel } from '../workout/previous';
 import { type Metric, recordParts } from '../workout/records';
 import { noRest, restJustEnded, restRemaining } from '../workout/rest';
@@ -17,6 +18,7 @@ import { setMarks, toggleSet } from '../workout/sets';
 import {
   activeWorkout,
   barKg,
+  plateSet,
   addSet,
   exerciseTitle,
   deleteSet,
@@ -293,7 +295,11 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
           label={`${exerciseTitle(focusedItem.item.exercise)}, set ${setMarks(focusedItem.item.sets.map((s) => s.setType))[focusedItem.index]}`}
           sign={focusedItem.item.exercise.type === 'bodyweight' && focus.field === 'kg'}
           nextLabel={columns(focusedItem.item)[0]?.field === focus.field ? 'Tiếp' : 'Xong'}
-          plates={focusedItem.item.exercise.equipment === 'barbell' && focus.field === 'kg' && parseKg(focus.text) !== null ? platesText(parseKg(focus.text)!, barKg()) : undefined}
+          plates={
+            focusedItem.item.exercise.equipment === 'barbell' && focus.field === 'kg' && parseKg(focus.text) !== null
+              ? { result: plates(parseKg(focus.text)!, barKg(), plateSet()), bar: barKg() }
+              : undefined
+          }
           onKey={onKey}
           onNext={onNext}
           onHide={() => setFocus(null)}
@@ -546,7 +552,7 @@ function Keypad({
   label: string;
   sign: boolean;
   nextLabel: string;
-  plates?: string;
+  plates?: { result: PlateResult; bar: number };
   onKey: (k: Key) => void;
   onNext: () => void;
   onHide: () => void;
@@ -569,8 +575,7 @@ function Keypad({
         </Text>
         <Button kind="ghost" label="Ẩn" onPress={onHide} style={{ minHeight: 44 }} />
       </View>
-      {/* shortcut: dòng chữ thay cho hình đòn và đĩa của bản thiết kế. */}
-      {plates && <Text style={[{ color: colors.text, fontSize: 13, paddingLeft: 8, paddingBottom: 6 }, num]}>{plates}</Text>}
+      {plates && <PlateBar result={plates.result} bar={plates.bar} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {keys.map((x) => (
           <KeyButton key={x.key} text={x.text} small={x.small} onPress={() => onKey(x.key)} />
@@ -580,6 +585,81 @@ function Keypad({
         <KeyButton text={middle ?? ''} onPress={() => middle && onKey(middle)} />
         <KeyButton text={nextLabel} primary onPress={onNext} />
       </View>
+    </View>
+  );
+}
+
+// Màu đĩa chuẩn thi đấu, chiều cao và bề dày theo bản thiết kế (nới bề dày để ghi được số kg).
+const PLATE_LOOK: Record<string, { fill: string; ink: string; h: number; w: number }> = {
+  '25': { fill: '#E5484D', ink: '#FFFFFF', h: 72, w: 20 },
+  '20': { fill: '#3B82F6', ink: '#FFFFFF', h: 72, w: 18 },
+  '15': { fill: '#F5C518', ink: '#04101F', h: 62, w: 17 },
+  '10': { fill: '#35B579', ink: '#FFFFFF', h: 52, w: 16 },
+  '5': { fill: '#F2F3F5', ink: '#04101F', h: 40, w: 14 },
+  '2.5': { fill: '#E5484D', ink: '#FFFFFF', h: 32, w: 13 },
+  '1.25': { fill: '#9CA3AF', ink: '#04101F', h: 26, w: 12 },
+  '0.5': { fill: '#9CA3AF', ink: '#04101F', h: 22, w: 12 },
+};
+const PLATE_H = 76;
+const PLATE_GAP = 2;
+const SHAFT_W = 16;
+const STOP_W = 6;
+const SLEEVE_W = 20;
+
+// Một bên đòn và đĩa trên bàn phím khi nhập kg bài barbell.
+function PlateBar({ result, bar }: { result: PlateResult; bar: number }) {
+  const lines = platesLines(result, bar);
+  const list = result.status === 'plates' ? result.perSide : [];
+  // Nhiều đĩa quá thì thu hẹp đĩa cho vừa chỗ; chữ bên trái giữ khoảng 140 px.
+  const room = Dimensions.get('window').width - 16 - 8 - 140 - SHAFT_W - STOP_W - SLEEVE_W;
+  const natural = list.reduce((sum, p) => sum + PLATE_LOOK[String(p)].w + PLATE_GAP, 0);
+  const scale = natural > room ? room / natural : 1;
+  let x = SHAFT_W + STOP_W;
+  const drawn = list.map((p) => {
+    const look = PLATE_LOOK[String(p)];
+    const w = look.w * scale;
+    const item = { p, look, x: x + PLATE_GAP * scale, w };
+    x += (look.w + PLATE_GAP) * scale;
+    return item;
+  });
+  const width = x + SLEEVE_W;
+  const mid = PLATE_H / 2;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingBottom: 6 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {lines.map((line, i) => (
+          <Text key={line} style={[{ color: i === 0 ? colors.muted : colors.yellow, fontSize: 13, fontWeight: i === 0 ? '400' : '600' }, num]}>
+            {line}
+          </Text>
+        ))}
+      </View>
+      {result.status !== 'belowBar' && (
+        <View accessible accessibilityLabel={platesLabel(result) || lines[0]}>
+          <Svg width={width} height={PLATE_H}>
+            <Rect x={0} y={mid - 4} width={SHAFT_W} height={8} fill="#6B7280" />
+            <Rect x={SHAFT_W} y={mid - 12} width={STOP_W} height={24} fill="#9CA3AF" />
+            {drawn.map(({ p, look, x: px, w }, i) => (
+              <G key={i}>
+                <Rect x={px} y={mid - look.h / 2} width={w} height={look.h} rx={2} fill={look.fill} />
+                {w >= 12 && (
+                  <SvgText
+                    x={px + w / 2}
+                    y={mid + 3.5}
+                    transform={`rotate(-90, ${px + w / 2}, ${mid})`}
+                    textAnchor="middle"
+                    fontSize={look.h < 35 ? 9 : 11}
+                    fontWeight="700"
+                    fill={look.ink}
+                  >
+                    {formatKg(p)}
+                  </SvgText>
+                )}
+              </G>
+            ))}
+            <Rect x={x} y={mid - 4} width={SLEEVE_W} height={8} fill="#6B7280" />
+          </Svg>
+        </View>
+      )}
     </View>
   );
 }

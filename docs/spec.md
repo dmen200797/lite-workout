@@ -144,7 +144,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 - Kỷ lục tính khi cần từ bảng set, không lưu bảng riêng; sửa, xóa buổi cũ thì kỷ lục tự đúng.
 - Huy hiệu hiện ngay khi tích set, xét mọi kỷ lục của loại bài: phải vượt hẳn kỷ lục các buổi đã lưu và các set trước trong buổi; set sau vượt thì huy hiệu chuyển sang set sau; nhiều kỷ lục cùng set gộp một dòng. Lần đầu tập bài thì không có huy hiệu. Màn kết thúc liệt kê kỷ lục mới theo bài. Màn chi tiết buổi đã tập hiện huy hiệu dưới từng set, so với các buổi bắt đầu trước buổi đó; thẻ ở Lịch sử ghi số kỷ lục của buổi (Sửa 2026-12-16).
 - Màn chi tiết bài có ba thẻ Biểu đồ, Kỷ lục, Lịch sử. Biểu đồ mỗi buổi một cột (set tốt nhất của buổi), chip chỉ số theo kỷ lục của loại bài (một chỉ số thì ẩn chip), khoảng 3 tháng (mặc định), 1 năm, tất cả, có chênh lệch so với buổi trước. Kỷ lục ghi kèm set lập kỷ lục.
-- Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa (chỉnh bộ đĩa và vẽ hình từ `v0.10`); hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
+- Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa (chỉnh bộ đĩa và vẽ hình từ `v0.10`, phần lẻ thành "Thiếu x kg"); hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
 - Màn Hồ sơ ở bản sau (`v0.5.x`): tab Cài đặt thành Hồ sơ, Cài đặt mở bằng bánh răng; tuần tính từ thứ Hai, biểu đồ tuần 6 tuần gần nhất, cột cuối là tuần đang dở.
 - Kỳ "7 ngày" và "4 tuần" tính lùi 7 và 28 ngày từ lúc mở màn; "Buổi gần nhất" là buổi đã lưu mới nhất. Bài đã tập xếp theo số set giảm dần; chạm lại bài đang chọn thì bỏ chọn. Biểu đồ mạng nhện vẽ bằng react-native-svg, thứ tự đỉnh Lưng, Ngực, Core, Vai, Tay, Chân, ghi số set dưới tên nhóm (Sửa 2026-12-16: thay biểu đồ quạt). Dòng "Sao lưu gần nhất" ẩn đến giai đoạn 5 (chốt 2026-12-16).
 - Cài đặt ở `v0.5.x`: khối lượng đòn barbell (mặc định 20 kg, dùng cho công cụ tính đĩa), thời gian nghỉ mặc định (90 giây), mở màn cấp quyền thông báo. Đăng nhập Google và sao lưu ở giai đoạn 5.
@@ -215,7 +215,8 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 
 - Cài đặt có mục "Bộ đĩa": mỗi cỡ 25, 20, 15, 10, 5, 2,5, 1,25 và 0,5 kg một ô số cặp đĩa. Mặc định 4 cặp mỗi cỡ, riêng 0,5 kg là 0 (tắt). Lưu trong `settings`.
 - Công cụ tính đĩa chỉ dùng số đĩa đang có (vẫn tính tham lam từ đĩa nặng). Không ghép được đúng mức tạ thì dùng mức gần nhất bên dưới và ghi "Thiếu x kg".
-- Hình vẽ bằng react-native-svg thay dòng chữ: một bên đòn, đĩa tô màu chuẩn thi đấu (25 đỏ, 20 xanh dương, 15 vàng, 10 xanh lá, 5 trắng, nhỏ hơn xám), ghi số kg trên mỗi đĩa; giữ dòng "Chỉ đòn", "Nhẹ hơn đòn".
+- Hình vẽ bằng react-native-svg thay dòng chữ: một bên đòn, đĩa tô màu chuẩn thi đấu (25 đỏ, 20 xanh dương, 15 vàng, 10 xanh lá, 5 trắng, 2,5 đỏ, 1,25 và 0,5 xám; sửa 2026-12-19 theo bản thiết kế), ghi số kg trên mỗi đĩa; giữ dòng "Chỉ đòn", "Nhẹ hơn đòn".
+- Chốt thêm (2026-12-19): bố cục theo bản thiết kế, bên trái chữ "Mỗi bên, đòn 20 kg" và dòng "Thiếu x kg" (nếu có), bên phải hình cao 76 px; bỏ dòng liệt kê đĩa. "Thiếu" thay cho "lẻ" cũ, x là tổng hai bên. Nhiều đĩa không vừa chỗ thì thu hẹp đĩa, đĩa hẹp dưới 12 px không ghi số; hình có nhãn cho trình đọc màn hình liệt kê đĩa. "Nhẹ hơn đòn" không vẽ hình. Mục "Bộ đĩa" là một dòng ở nhóm Tập luyện, mở bảng trượt mỗi cỡ một dòng −/+ từ 0 (Tắt) đến 10 cặp và nút Lưu. Lưu một khóa `plates` dạng JSON (`{"25":4,…,"0.5":0}`), giá trị hỏng thì dùng mặc định; khóa đi theo bản sao lưu.
 
 **`v0.11` Kéo thả**
 

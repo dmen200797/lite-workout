@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import type { DriveFile } from '../workout/drive';
 import { Button, colors, num, Row, Screen, Sheet, Stepper } from '../ui';
@@ -8,15 +8,17 @@ import { formatBackupAt } from '../workout/backup';
 import { backupToDrive, confirmSignOut, driveBackupList, googleEmail, lastDriveBackup, restoreFromDrive, signInGoogle } from '../workout/backupDrive';
 import { beforeRestoreFile, exportToFile, importFromFile, restoreBeforeImport } from '../workout/backupFile';
 import { formatClock, formatKg } from '../workout/input';
-import { barKg, defaultRest, setSetting, useQuery } from '../workout/store';
+import { MAX_PAIRS, PLATES, type PlateSet, plateSetSummary } from '../workout/plates';
+import { barKg, defaultRest, plateSet, setSetting, useQuery } from '../workout/store';
 
 // Cài đặt mở từ bánh răng ở Hồ sơ.
 export default function Settings() {
   const bar = useQuery(barKg);
   const rest = useQuery(defaultRest);
+  const plateSetNow = useQuery(plateSet);
   const email = useQuery(googleEmail);
   const lastAt = useQuery(lastDriveBackup);
-  const [editing, setEditing] = useState<'bar' | 'rest' | null>(null);
+  const [editing, setEditing] = useState<'bar' | 'rest' | 'plates' | null>(null);
   // Danh sách bản sao lưu trên Drive: 'loading' khi đang tải, null khi đóng.
   const [backups, setBackups] = useState<DriveFile[] | 'loading' | null>(null);
   const openBackups = async () => {
@@ -30,6 +32,7 @@ export default function Settings() {
           Tập luyện
         </Text>
         <Row title="Đòn barbell" onPress={() => setEditing('bar')} right={<Value text={`${formatKg(bar)} kg`} />} />
+        <Row title="Bộ đĩa" subtitle="Số đĩa có để tính đĩa cho bài barbell" onPress={() => setEditing('plates')} right={<Value text={plateSetSummary(plateSetNow)} />} />
         <Row title="Thời gian nghỉ mặc định" onPress={() => setEditing('rest')} right={<Value text={formatClock(rest)} />} />
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 15, fontWeight: '600', marginTop: 24 }}>
           Thông báo
@@ -91,6 +94,7 @@ export default function Settings() {
       {editing === 'bar' && (
         <Edit title="Đòn barbell" note="Dùng cho công cụ tính đĩa." initial={bar} step={2.5} min={2.5} format={(v) => `${formatKg(v)} kg`} onSave={(v) => setSetting('barKg', String(v))} onClose={() => setEditing(null)} />
       )}
+      {editing === 'plates' && <PlatesEdit initial={plateSetNow} onClose={() => setEditing(null)} />}
       {editing === 'rest' && (
         <Edit
           title="Thời gian nghỉ mặc định"
@@ -112,6 +116,40 @@ function Value({ text }: { text: string }) {
     <Text style={[{ color: colors.muted, fontSize: 17, fontWeight: '600' }, num]}>
       {text} <Text style={{ fontSize: 20 }}>›</Text>
     </Text>
+  );
+}
+
+// Mỗi cỡ đĩa một dòng: số cặp, 0 là tắt.
+function PlatesEdit({ initial, onClose }: { initial: PlateSet; onClose: () => void }) {
+  const [set, setSet] = useState(initial);
+  const change = (key: string, d: number) => setSet((s) => ({ ...s, [key]: Math.min(MAX_PAIRS, Math.max(0, s[key] + d)) }));
+  return (
+    <Sheet visible onClose={onClose} title="Bộ đĩa">
+      <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 4 }}>Số cặp mỗi cỡ. Công cụ tính đĩa chỉ dùng đĩa đang có.</Text>
+      <ScrollView style={{ maxHeight: 480 }}>
+        {PLATES.map((p) => {
+          const key = String(p);
+          const n = set[key];
+          return (
+            <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
+              <Text style={[{ flex: 1, color: colors.text, fontSize: 17, fontWeight: '600' }, num]}>{formatKg(p)} kg</Text>
+              <Button label="−" onPress={() => change(key, -1)} disabled={n === 0} style={{ minWidth: 56 }} />
+              <Text style={[{ color: n ? colors.text : colors.muted, fontSize: 17, fontWeight: '600', minWidth: 72, textAlign: 'center' }, num]}>{n ? `${n} cặp` : 'Tắt'}</Text>
+              <Button label="+" onPress={() => change(key, 1)} disabled={n === MAX_PAIRS} style={{ minWidth: 56 }} />
+            </View>
+          );
+        })}
+      </ScrollView>
+      <Button
+        kind="primary"
+        label="Lưu"
+        style={{ marginTop: 8 }}
+        onPress={() => {
+          setSetting('plates', JSON.stringify(set));
+          onClose();
+        }}
+      />
+    </Sheet>
   );
 }
 
