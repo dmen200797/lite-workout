@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
+import { DragList } from '../dragList';
 import { Button, colors, IconButton, Row, Screen, Sheet, Stepper, styles } from '../ui';
 import { formatClock } from '../workout/input';
 import { resolveRestSeconds } from '../workout/rest';
@@ -54,21 +55,24 @@ export default function RoutineEdit() {
           style={[styles.input, { minHeight: 72, textAlignVertical: 'top', paddingTop: 12 }]}
         />
         <Text style={[styles.label, { marginTop: 24 }]}>Bài tập</Text>
-        {rows.map((row, index) => (
-          <Row
-            key={row.id}
-            title={exerciseTitle(row.exercise)}
-            subtitle={`${row.targetSets} set, nghỉ ${formatClock(resolveRestSeconds([row.restSeconds, row.exercise.restSeconds], defaultRest()))}`}
-            onPress={() => setEditing(row)}
-            right={
-              <View style={{ flexDirection: 'row' }}>
-                <IconButton label="Lên" glyph="↑" color={index === 0 ? colors.faint : colors.text} onPress={() => moveRoutineRow(rows, index, -1)} />
-                <IconButton label="Xuống" glyph="↓" color={index === rows.length - 1 ? colors.faint : colors.text} onPress={() => moveRoutineRow(rows, index, 1)} />
-                <IconButton label="Bỏ bài" glyph="×" color={colors.red} onPress={() => removeRoutineRow(row.id)} />
-              </View>
-            }
-          />
-        ))}
+        <DragList
+          data={rows}
+          keyOf={(row) => row.id}
+          onMove={(from, to) => moveRoutineRow(rows, from, to)}
+          renderItem={(row, _index, handle) => (
+            <Row
+              title={exerciseTitle(row.exercise)}
+              subtitle={`${row.targetSets} set, nghỉ ${formatClock(resolveRestSeconds([row.restSeconds, row.exercise.restSeconds], defaultRest()))}`}
+              onPress={() => setEditing(row)}
+              right={
+                <View style={{ flexDirection: 'row' }}>
+                  <IconButton label="Bỏ bài" glyph="×" color={colors.red} onPress={() => removeRoutineRow(row.id)} />
+                  {handle}
+                </View>
+              }
+            />
+          )}
+        />
         <Button label="Thêm bài tập" style={{ marginTop: 16 }} onPress={() => router.push({ pathname: '/add-exercise', params: { routineId: id } })} />
       </ScrollView>
       {editing && <RowEditor row={editing} onClose={() => setEditing(null)} />}
