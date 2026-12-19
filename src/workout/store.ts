@@ -16,6 +16,7 @@ import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts'
 import type { ProfileWorkout } from './profile.ts';
 import { type Metric, newRecords, recordCounts } from './records.ts';
 import { type Step, tickSteps } from './notifySteps.ts';
+import { moved } from './drag.ts';
 import { finishPlan, toggleSet } from './sets.ts';
 import { workoutTotals } from './volume.ts';
 
@@ -289,16 +290,14 @@ export function shiftWorkoutRest(workout: Workout, deltaSec: number, now = Date.
 
 // Đổi chỗ dòng index với dòng kế bên (không làm gì nếu đã ở đầu hoặc cuối), rồi đánh số lại cả danh sách
 // vì vị trí cũ có thể bị hở sau khi bỏ dòng.
-function move(table: typeof workoutExercises | typeof routines | typeof routineExercises, ids: string[], index: number, dir: -1 | 1) {
-  if (!ids[index + dir]) return;
-  const order = [...ids];
-  [order[index], order[index + dir]] = [order[index + dir], order[index]];
+function move(table: typeof workoutExercises | typeof routines | typeof routineExercises, ids: string[], from: number, to: number) {
+  const order = moved(ids, from, to);
   db.transaction((tx) => {
     order.forEach((id, position) => tx.update(table).set({ position }).where(eq(table.id, id)).run());
   });
 }
 
-export const moveItem = (items: WorkoutItem[], index: number, dir: -1 | 1) => move(workoutExercises, items.map((i) => i.id), index, dir);
+export const moveItem = (items: WorkoutItem[], from: number, to: number) => move(workoutExercises, items.map((i) => i.id), from, to);
 
 export function removeItem(item: WorkoutItem) {
   const now = Date.now();
@@ -461,7 +460,7 @@ export function deleteRoutine(id: string) {
   });
 }
 
-export const moveRoutine = (list: Routine[], index: number, dir: -1 | 1) => move(routines, list.map((r) => r.id), index, dir);
+export const moveRoutine = (list: Routine[], from: number, to: number) => move(routines, list.map((r) => r.id), from, to);
 
 export function addRoutineExercises(routineId: string, exerciseIds: string[]) {
   db.transaction((tx) => {
@@ -481,7 +480,7 @@ export function removeRoutineRow(id: string) {
   db.update(routineExercises).set({ deletedAt: Date.now() }).where(eq(routineExercises.id, id)).run();
 }
 
-export const moveRoutineRow = (rows: RoutineRow[], index: number, dir: -1 | 1) => move(routineExercises, rows.map((r) => r.id), index, dir);
+export const moveRoutineRow = (rows: RoutineRow[], from: number, to: number) => move(routineExercises, rows.map((r) => r.id), from, to);
 
 // Thay toàn bộ bài của routine, khi cập nhật routine theo buổi vừa xong.
 export function replaceRoutineItems(routineId: string, items: RoutineItem[]) {

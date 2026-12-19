@@ -222,6 +222,7 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 
 - Thay nút lên/xuống bằng kéo thả ở màn Sắp xếp bài trong buổi, danh sách routine ở tab Tập và bài trong màn sửa routine: giữ nút ≡ ở mép phải rồi kéo, rung nhẹ khi nhấc lên và khi thả. Bỏ hẳn nút lên/xuống. Buổi đang tập vẫn sắp xếp qua màn Sắp xếp riêng.
 - Thêm `react-native-gesture-handler` và `react-native-reanimated`; ba chỗ dùng chung một danh sách kéo thả.
+- Chốt thêm (2026-12-20): giữ nút ≡ khoảng 0,2 giây thì nhấc hàng lên, các hàng khác dịch chừa chỗ, thả thì ghi thứ tự mới một lần. Nút ≡ ở mép phải: màn Sắp xếp và sửa routine đặt sau nút ×, thẻ routine đặt sau nút ⋮; menu ⋮ của routine bỏ "Chuyển lên", "Chuyển xuống". Trình đọc màn hình có thao tác "Chuyển lên", "Chuyển xuống" trên nút ≡. Chưa tự cuộn khi kéo tới mép màn hình.
 
 **`v0.12` Chỉ số cơ thể và ảnh tiến độ**
 
