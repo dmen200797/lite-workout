@@ -8,12 +8,14 @@ import { equipment, type ExerciseType } from '../db/catalog';
 import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { seed } from '../db/seed';
 import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
+import { syncWorkoutNotifications } from './notify';
 import { initialSetCount, occurrences, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG } from './plates.ts';
 import { noRest, type Rest, resolveRestSeconds, shiftRest } from './rest.ts';
 import { type RoutineItem, routineStartSets, routineUpdate } from './routine.ts';
 import type { ProfileWorkout } from './profile.ts';
 import { type Metric, newRecords, recordCounts } from './records.ts';
+import { type Step, tickSteps } from './notifySteps.ts';
 import { finishPlan, toggleSet } from './sets.ts';
 import { workoutTotals } from './volume.ts';
 
@@ -227,6 +229,28 @@ export function deleteSet(id: string) {
   db.update(sets).set({ deletedAt: Date.now() }).where(eq(sets.id, id)).run();
 }
 
+// Nút trên thông báo khi app đang chạy: Kotlin chuyển cho JS ghi bằng expo-sqlite, làm như nút trong app.
+// setId: set thông báo đang ghi "Tiếp"; đã tích hoặc đã xóa thì bỏ qua.
+export function notificationAction(action: 'done' | 'minus' | 'plus' | 'skip', setId: string | null, now = Date.now()) {
+  const workout = activeWorkout();
+  if (!workout) return;
+  if (action === 'done') {
+    for (const item of workoutItems(workout)) {
+      const index = item.sets.findIndex((s) => s.id === setId);
+      if (index >= 0 && !item.sets[index].completed) toggle(workout, item, index, now);
+    }
+  } else if (action === 'skip') setRest(workout.id, noRest);
+  else shiftWorkoutRest(workout, action === 'plus' ? 15 : -15, now);
+  // Màn đang tập có thể không mở: tự cập nhật thông báo.
+  const after = activeWorkout();
+  if (after) syncWorkoutNotifications(after, notificationSteps(workoutItems(after)));
+}
+
+// Chuỗi set nút "Xong set" trên thông báo sẽ tích.
+export function notificationSteps(items: WorkoutItem[]): Step[] {
+  return tickSteps(items.map((i) => ({ title: exerciseTitle(i.exercise), type: i.exercise.type as ExerciseType, restSec: restSecondsFor(i), sets: i.sets, prev: i.prev })));
+}
+
 export function restSecondsFor(item: WorkoutItem): number {
   return resolveRestSeconds([item.restSeconds, item.routineRestSeconds, item.exercise.restSeconds], defaultRest());
 }
@@ -242,7 +266,7 @@ export function toggle(workout: Workout, item: WorkoutItem, index: number, now =
   if ('missing' in result) return result;
   db.transaction((tx) => {
     const { weightKg, reps, durationSec, distanceM, completed } = result.set;
-    tx.update(sets).set({ weightKg, reps, durationSec, distanceM, completed }).where(eq(sets.id, set.id)).run();
+    tx.update(sets).set({ weightKg, reps, durationSec, distanceM, completed, completedAt: completed ? now : null }).where(eq(sets.id, set.id)).run();
     // Sửa buổi đã lưu thì không chạy đồng hồ nghỉ.
     if (workout.status === 'active') tx.update(workouts).set(result.rest).where(eq(workouts.id, workout.id)).run();
   });

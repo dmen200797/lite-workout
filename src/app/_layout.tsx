@@ -9,7 +9,8 @@ import { db } from '../db';
 import { seed } from '../db/seed';
 import { colors, Screen } from '../ui';
 import { backupToDrive } from '../workout/backupDrive';
-import { setupNotifications } from '../workout/notify';
+import { addNotificationActionListener, dismissRestAlert, setupNotifications } from '../workout/notify';
+import { notificationAction } from '../workout/store';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bg } };
 
@@ -35,6 +36,17 @@ export default function Layout() {
     backupToDrive('daily');
     const sub = AppState.addEventListener('change', (state) => state === 'active' && backupToDrive('daily'));
     return () => sub.remove();
+  }, [seeded]);
+
+  // Nút trên thông báo khi app đang chạy (dữ liệu chỉ ghi qua expo-sqlite).
+  useEffect(() => {
+    if (!seeded) return;
+    const sub = addNotificationActionListener((e) => notificationAction(e.action, e.setId));
+    const active = AppState.addEventListener('change', (state) => state === 'active' && dismissRestAlert());
+    return () => {
+      sub?.remove();
+      active.remove();
+    };
   }, [seeded]);
 
   const failure = error ?? seedError;

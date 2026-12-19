@@ -4,13 +4,15 @@ import journal from './meta/_journal.json';
 import m0000 from './0000_melted_goblin_queen.sql';
 import m0001 from './0001_clean_lockheed.sql';
 import m0002 from './0002_organic_the_enforcers.sql';
+import m0003 from './0003_thin_hobgoblin.sql';
 
   export default {
     journal,
     migrations: {
       m0000,
 m0001,
-m0002
+m0002,
+m0003
     }
   }
   

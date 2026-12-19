@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Dimensions, Pressable, ScrollView, type ScrollViewInstance, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +13,7 @@ import { platesText } from '../workout/plates';
 import { previousLabel, rpeLabel } from '../workout/previous';
 import { type Metric, recordParts } from '../workout/records';
 import { noRest, restJustEnded, restRemaining } from '../workout/rest';
-import { setMarks } from '../workout/sets';
+import { setMarks, toggleSet } from '../workout/sets';
 import {
   activeWorkout,
   barKg,
@@ -22,6 +22,7 @@ import {
   deleteSet,
   finishWorkout,
   getWorkout,
+  notificationSteps,
   restSecondsFor,
   type SetRow,
   setItemRest,
@@ -72,10 +73,11 @@ function useNow(ms: number) {
 
 // Không có id: buổi đang tập. Có id: sửa buổi đã lưu, không đồng hồ và không thông báo.
 export default function WorkoutScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // set: nút "Mở set" trên thông báo mở tới set chưa đủ số.
+  const { id, set } = useLocalSearchParams<{ id?: string; set?: string }>();
   const workout = useQuery(() => (id ? getWorkout(id) : activeWorkout()), [id]);
   if (!workout) return <NoWorkout />;
-  return <ActiveWorkout workout={workout} />;
+  return <ActiveWorkout workout={workout} openSetId={set} />;
 }
 
 function NoWorkout() {
@@ -86,7 +88,7 @@ function NoWorkout() {
   return null;
 }
 
-function ActiveWorkout({ workout }: { workout: Workout }) {
+function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: string }) {
   const items = useQuery(() => workoutItems(workout), [workout]);
   const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
   const now = useNow(500);
@@ -97,11 +99,17 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const [warning, setWarning] = useState<string | null>(null);
   const editing = workout.status === 'done';
 
-  // Thông báo thường trực: đặt lại khi mở buổi tập (kể cả sau khi máy khởi động lại).
+  // Thông báo thường trực: đặt lại khi nội dung đổi (chuỗi set, đồng hồ nghỉ) và khi mở buổi tập (kể cả sau khi máy khởi động lại).
+  // So theo nội dung vì mọi lần ghi SQLite đều tạo workout và items mới, còn Android bỏ bớt cập nhật khi một app gửi quá khoảng 5 lần mỗi giây.
+  const steps = useMemo(() => (editing ? [] : notificationSteps(items)), [items, editing]);
+  const notificationKey = useMemo(
+    () => JSON.stringify([workout.id, workout.name, workout.startedAt, workout.restEndsAt, steps]),
+    [workout, steps],
+  );
   useEffect(() => {
-    if (!editing) syncWorkoutNotifications(workout);
+    if (!editing) syncWorkoutNotifications(workout, steps);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workout.id]);
+  }, [notificationKey, editing]);
 
   useFocusEffect(
     useCallback(() => {
@@ -132,12 +140,6 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const totals = workoutTotals(items);
   const elapsed = formatClock(Math.floor((now - workout.startedAt) / 1000));
 
-  const restChanged = () => {
-    if (editing) return;
-    const w = activeWorkout();
-    if (w) syncWorkoutNotifications(w);
-  };
-
   const find = (setId: string) => {
     for (const item of items) {
       const index = item.sets.findIndex((s) => s.id === setId);
@@ -157,13 +159,22 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
     reveal(pageY);
   };
 
+  // "Mở set" trên thông báo: mở bàn phím số ở ô còn thiếu của set đó.
+  // shortcut: không cuộn tới set (chỉ nhãn trên bàn phím số ghi bài và set), cuộn theo vị trí khi buổi dài hay bị khuất.
+  useEffect(() => {
+    const hit = openSetId ? find(openSetId) : undefined;
+    if (!hit || hit.set.completed) return;
+    const r = toggleSet({ set: hit.set, prev: hit.item.prev[hit.index], type: hit.item.exercise.type as ExerciseType, rest: noRest, now: 0, restSec: 0 });
+    if ('missing' in r) focusCell(hit.set, r.missing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSetId]);
+
   const doToggle = (item: WorkoutItem, index: number, pageY?: number) => {
     const result = toggle(workout, item, index);
     if ('missing' in result) {
       focusCell(item.sets[index], result.missing, pageY);
       return false;
     }
-    if (result.set.completed) restChanged();
     return true;
   };
 
@@ -231,12 +242,10 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
           done={flash && left === 0}
           onShift={(d) => {
             shiftWorkoutRest(workout, d);
-            restChanged();
           }}
           onSkip={() => {
             setRest(workout.id, noRest);
             setDoneFlashUntil(0);
-            restChanged();
           }}
         />
       )}

@@ -1,0 +1,1 @@
+ALTER TABLE `sets` ADD `completed_at` integer;

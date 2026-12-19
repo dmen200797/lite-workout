@@ -76,6 +76,7 @@ export const sets = sqliteTable('sets', {
   distanceM: real('distance_m'),
   rpe: real('rpe'), // RPE 6–10 bước 0,5; null là chưa nhập
   completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
+  completedAt: integer('completed_at'), // lúc tích set; nút "Xong set" trên thông báo đi tiếp từ bài có set tích gần nhất
 });
 
 export const settings = sqliteTable('settings', {
