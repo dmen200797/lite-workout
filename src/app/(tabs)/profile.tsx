@@ -4,14 +4,15 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { muscles } from '../../db/catalog';
-import { colors, IconButton, navy, num, Screen, Segmented } from '../../ui';
+import { colors, IconButton, LineChart, navy, num, Screen, Segmented } from '../../ui';
 import { formatBackupAt } from '../../workout/backup';
 import { lastDriveBackup } from '../../workout/backupDrive';
 import { durationLabel } from '../../workout/history';
 import { formatKg } from '../../workout/input';
 import { levelColors, MuscleMap, untrainedColor } from '../../workout/MuscleMap';
 import { type Group, groupSets, muscleLevels, type Period, periodStats, periodWorkouts, weeklyStats } from '../../workout/profile';
-import { exerciseTitle, profileWorkouts, useQuery } from '../../workout/store';
+import { dateLabel, measureChart, measureText } from '../../workout/measurements';
+import { exerciseTitle, measurementList, profileWorkouts, useQuery } from '../../workout/store';
 
 
 const periodTitle: Record<Exclude<Period, 'last'>, string> = { '7d': '7 ngày qua', '28d': '4 tuần qua' };
@@ -37,6 +38,9 @@ export default function Profile() {
   const levels = muscleLevels(chosen ? [{ exercise: chosen.exercise, sets: 1 }] : stats.exercises);
   const title = chosen ? exerciseTitle(chosen.exercise) : period === 'last' ? (inPeriod[0]?.name ?? 'Chưa có buổi tập') : periodTitle[period];
   const weeks = weeklyStats(all, now);
+  const body = useQuery(measurementList);
+  const weight = measureChart(body, 'weightKg', 'all', now).points;
+  const recent = measureChart(body, 'weightKg', '3m', now).points;
 
   return (
     <Screen title="Hồ sơ" bg={navy.bg} right={<IconButton label="Cài đặt" glyph={'⚙︎'} onPress={() => router.push('/settings')} />}>
@@ -121,6 +125,24 @@ export default function Profile() {
           <Heading>Khối lượng mỗi tuần (tấn)</Heading>
           <Bars values={weeks.map((w) => ({ start: w.weekStart, value: w.volume, label: formatKg(Math.round(w.volume / 100) / 10) }))} />
         </Card>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(body.length ? '/measurements' : '/measurement-edit')}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+        >
+          <Card>
+            <Heading>Chỉ số cơ thể</Heading>
+            {weight.length ? (
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text style={[{ color: colors.text, fontSize: 28, fontWeight: '700' }, num]}>{measureText('weightKg', weight.at(-1)!.value)}</Text>
+                <Text style={{ color: navy.muted, fontSize: 13 }}>{dateLabel(weight.at(-1)!.date)}</Text>
+              </View>
+            ) : (
+              <Text style={{ color: navy.muted, fontSize: 13 }}>{body.length ? 'Chưa ghi cân nặng. Chạm để xem các lần ghi.' : 'Chưa ghi chỉ số cơ thể. Chạm để ghi lần đầu.'}</Text>
+            )}
+            {recent.length > 1 && <LineChart values={recent.map((p) => p.value)} height={60} color={navy.barNow} />}
+          </Card>
+        </Pressable>
         <Text style={{ color: navy.muted, fontSize: 13, textAlign: 'center' }}>
           {backupAt ? `Sao lưu gần nhất: ${formatBackupAt(backupAt)}` : 'Chưa sao lưu lên Google Drive'}
         </Text>

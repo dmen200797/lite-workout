@@ -2,14 +2,14 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState, Modal, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import migrations from '../../drizzle/migrations';
 import { db } from '../db';
 import { seed } from '../db/seed';
 import { colors, Screen } from '../ui';
-import { backupToDrive } from '../workout/backupDrive';
+import { backupToDrive, usePhotoDownload } from '../workout/backupDrive';
 import { addNotificationActionListener, dismissRestAlert, setupNotifications } from '../workout/notify';
 import { notificationAction } from '../workout/store';
 
@@ -65,7 +65,25 @@ export default function Layout() {
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+        <PhotoDownload />
       </ThemeProvider>
     </GestureHandlerRootView>
+  );
+}
+
+// Thanh tiến độ tải ảnh tiến độ sau khi khôi phục từ Google Drive.
+function PhotoDownload() {
+  const p = usePhotoDownload();
+  return (
+    <Modal visible={!!p} transparent statusBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 32 }}>
+        <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 20, gap: 12 }}>
+          <Text style={{ color: colors.text, fontSize: 15 }}>{p ? `Đang tải ảnh tiến độ ${p.done}/${p.total}` : ''}</Text>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.field }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.accent, width: p ? `${(100 * p.done) / p.total}%` : 0 }} />
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }

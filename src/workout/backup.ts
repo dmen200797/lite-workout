@@ -1,7 +1,10 @@
 // Bản sao toàn bộ dữ liệu dạng JSON, dùng chung cho xuất/nhập file và sao lưu Google Drive.
 
 // Thứ tự bảng cha trước bảng con: chèn theo thứ tự này, xóa theo thứ tự ngược lại.
-export const TABLES = ['exercises', 'routines', 'routineExercises', 'workouts', 'workoutExercises', 'sets', 'settings'] as const;
+export const TABLES = ['exercises', 'routines', 'routineExercises', 'workouts', 'workoutExercises', 'sets', 'settings', 'measurements', 'progressPhotos'] as const;
+
+// Bảng thêm sau: số migration đầu tiên có bảng. Bản sao từ app cũ hơn không có bảng đó thì coi là rỗng.
+const TABLE_SINCE: Partial<Record<(typeof TABLES)[number], number>> = { measurements: 5, progressPhotos: 5 };
 
 export type Row = Record<string, unknown>;
 export type Tables = Record<(typeof TABLES)[number], Row[]>;
@@ -25,7 +28,8 @@ const isObject = (v: unknown): v is Row => typeof v === 'object' && v !== null &
 function isBackup(v: unknown): v is Backup {
   if (!isObject(v) || v.app !== 'lite' || v.format !== 1 || typeof v.schema !== 'number' || typeof v.exportedAt !== 'number') return false;
   const tables = v.tables;
-  return isObject(tables) && TABLES.every((t) => Array.isArray(tables[t]) && tables[t].every(isObject));
+  const schema = v.schema;
+  return isObject(tables) && TABLES.every((t) => (tables[t] === undefined ? schema < (TABLE_SINCE[t] ?? 0) : Array.isArray(tables[t]) && tables[t].every(isObject)));
 }
 
 export function parseBackup(text: string, schema: number): ParseResult {
@@ -39,8 +43,9 @@ export function parseBackup(text: string, schema: number): ParseResult {
   // Bản cũ hơn chỉ thiếu cột mà migration thêm sau; cột thiếu nhận giá trị mặc định khi chèn.
   if (backup.schema > schema) return { error: 'newer' };
   const live = (r: Row) => r.deletedAt == null;
+  const tables = Object.fromEntries(TABLES.map((t) => [t, backup.tables[t] ?? []])) as Tables;
   return {
-    backup: { ...backup, tables: withoutDeviceSettings(backup.tables) },
+    backup: { ...backup, tables: withoutDeviceSettings(tables) },
     summary: {
       exportedAt: backup.exportedAt,
       workouts: backup.tables.workouts.filter((w) => live(w) && w.status === 'done').length,

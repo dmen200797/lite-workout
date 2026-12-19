@@ -5,9 +5,10 @@ import { useEffect, useMemo, useReducer } from 'react';
 import journal from '../../drizzle/meta/_journal.json';
 import { db } from '../db';
 import { equipment, type ExerciseType } from '../db/catalog';
-import { exercises, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
+import { exercises, measurements, progressPhotos, routineExercises, routines, sets, settings, workoutExercises, workouts } from '../db/schema';
 import { seed } from '../db/seed';
 import { DEVICE_SETTINGS, TABLES, type Tables } from './backup.ts';
+import { type Angle, byDate, type MeasureEntry, type MeasureValues } from './measurements.ts';
 import { syncWorkoutNotifications } from './notify';
 import { initialSetCount, occurrences, type PastWorkout, type PrevSet, previousSets } from './previous.ts';
 import { BAR_KG, parsePlateSet, type PlateSet } from './plates.ts';
@@ -562,9 +563,56 @@ export function deleteExercise(id: string) {
 export const exerciseTitle = (e: Pick<Exercise, 'name' | 'equipment'>) =>
   e.equipment === 'none' ? e.name : `${e.name} (${equipment[e.equipment]})`;
 
+// Chỉ số cơ thể và ảnh tiến độ
+
+export type Photo = typeof progressPhotos.$inferSelect;
+export type Measurement = MeasureEntry & { photos: Photo[] };
+
+// Mới nhất trước.
+export function measurementList(): Measurement[] {
+  const photos = db.select().from(progressPhotos).where(isNull(progressPhotos.deletedAt)).all();
+  return db
+    .select()
+    .from(measurements)
+    .where(isNull(measurements.deletedAt))
+    .all()
+    .map((m) => ({ ...m, photos: photos.filter((p) => p.measurementId === m.id) }))
+    .sort(byDate)
+    .reverse();
+}
+
+export const getMeasurement = (id: string) => measurementList().find((m) => m.id === id);
+
+// Ghi một lần đo khi bấm Lưu: số liệu, ảnh mới (file đã nằm trong thư mục ảnh) và ảnh bỏ đi. Trả id lần ghi.
+export function saveMeasurement(m: { id?: string; date: string; values: MeasureValues; addPhotos: { angle: Angle; fileName: string }[]; removePhotoIds: string[] }): string {
+  const now = Date.now();
+  return db.transaction((tx) => {
+    let id = m.id;
+    if (id) tx.update(measurements).set({ date: m.date, ...m.values }).where(eq(measurements.id, id)).run();
+    else id = tx.insert(measurements).values({ date: m.date, ...m.values }).returning({ id: measurements.id }).get().id;
+    if (m.removePhotoIds.length) tx.update(progressPhotos).set({ deletedAt: now }).where(inArray(progressPhotos.id, m.removePhotoIds)).run();
+    for (const p of m.addPhotos) tx.insert(progressPhotos).values({ measurementId: id, ...p }).run();
+    return id;
+  });
+}
+
+// Xóa mềm lần ghi và ảnh của nó; trả tên file ảnh để xóa file trên máy.
+export function deleteMeasurement(id: string): string[] {
+  const now = Date.now();
+  return db.transaction((tx) => {
+    const photos = tx.select().from(progressPhotos).where(and(eq(progressPhotos.measurementId, id), isNull(progressPhotos.deletedAt))).all();
+    tx.update(progressPhotos).set({ deletedAt: now }).where(eq(progressPhotos.measurementId, id)).run();
+    tx.update(measurements).set({ deletedAt: now }).where(eq(measurements.id, id)).run();
+    return photos.map((p) => p.fileName);
+  });
+}
+
+// Tên file mọi ảnh còn dòng sống, cho đồng bộ Drive.
+export const livePhotoNames = () => db.select({ fileName: progressPhotos.fileName }).from(progressPhotos).where(isNull(progressPhotos.deletedAt)).all().map((p) => p.fileName);
+
 // Sao lưu
 
-const backupTables = { exercises, routines, routineExercises, workouts, workoutExercises, sets, settings };
+const backupTables = { exercises, routines, routineExercises, workouts, workoutExercises, sets, settings, measurements, progressPhotos };
 // Số migration đã có: file từ bản app có nhiều migration hơn thì không nhập.
 export const SCHEMA_VERSION = journal.entries.length;
 

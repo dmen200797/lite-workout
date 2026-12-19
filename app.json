@@ -40,7 +40,15 @@
           "imageWidth": 120
         }
       ],
-      "./plugins/signing"
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Lite dùng camera để chụp ảnh tiến độ.",
+          "microphonePermission": false
+        }
+      ],
+      "./plugins/signing",
+      "@react-native-community/datetimepicker"
     ]
   }
 }
