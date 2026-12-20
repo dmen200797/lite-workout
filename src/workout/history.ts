@@ -11,6 +11,17 @@ export function trainedDays(startedAts: number[], year: number, month: number): 
 const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
+// Widget tuần: số buổi đã lưu theo ngày (giờ máy), khóa "YYYY-MM-DD".
+export function dayCounts(startedAts: number[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const t of startedAts) {
+    const d = new Date(t);
+    const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
 // "CN, 13/12"
 export const shortDate = (ms: number) => {
   const d = new Date(ms);

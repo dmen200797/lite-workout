@@ -1,0 +1,6 @@
+<!-- Viền trắng của hôm nay, cách ô 2dp (ô 28dp giữa khung 36dp). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@android:color/transparent" />
+  <stroke android:width="2dp" android:color="#F2F3F5" />
+  <corners android:radius="12dp" />
+</shape>

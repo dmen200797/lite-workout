@@ -12,6 +12,7 @@ import { colors, Screen } from '../ui';
 import { backupToDrive, usePhotoDownload } from '../workout/backupDrive';
 import { addNotificationActionListener, dismissRestAlert, setupNotifications } from '../workout/notify';
 import { notificationAction } from '../workout/store';
+import { watchWeekWidget } from '../workout/weekWidget';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bg } };
 
@@ -38,6 +39,9 @@ export default function Layout() {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && backupToDrive('daily'));
     return () => sub.remove();
   }, [seeded]);
+
+  // Widget tuần trên màn hình chính.
+  useEffect(() => (seeded ? watchWeekWidget() : undefined), [seeded]);
 
   // Nút trên thông báo khi app đang chạy (dữ liệu chỉ ghi qua expo-sqlite).
   useEffect(() => {
