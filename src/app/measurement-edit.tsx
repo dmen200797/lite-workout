@@ -115,7 +115,7 @@ export default function MeasurementEdit() {
           {MEASURES.map((m) => {
             const bad = parseMeasure(texts[m.key], m.key) === 'invalid';
             return (
-              <View key={m.key} style={{ width: '47%' }}>
+              <View key={m.key} style={{ flexGrow: 1, flexBasis: '40%' }}>
                 <Text style={styles.label}>
                   {m.label} ({m.unit})
                 </Text>

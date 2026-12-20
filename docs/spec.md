@@ -217,6 +217,7 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 - Công cụ tính đĩa chỉ dùng số đĩa đang có (vẫn tính tham lam từ đĩa nặng). Không ghép được đúng mức tạ thì dùng mức gần nhất bên dưới và ghi "Thiếu x kg".
 - Hình vẽ bằng react-native-svg thay dòng chữ: một bên đòn, đĩa tô màu chuẩn thi đấu (25 đỏ, 20 xanh dương, 15 vàng, 10 xanh lá, 5 trắng, 2,5 đỏ, 1,25 và 0,5 xám; sửa 2026-12-19 theo bản thiết kế), ghi số kg trên mỗi đĩa; giữ dòng "Chỉ đòn", "Nhẹ hơn đòn".
 - Chốt thêm (2026-12-19): bố cục theo bản thiết kế, bên trái chữ "Mỗi bên, đòn 20 kg" và dòng "Thiếu x kg" (nếu có), bên phải hình cao 76 px; bỏ dòng liệt kê đĩa. "Thiếu" thay cho "lẻ" cũ, x là tổng hai bên. Nhiều đĩa không vừa chỗ thì thu hẹp đĩa, đĩa hẹp dưới 12 px không ghi số; hình có nhãn cho trình đọc màn hình liệt kê đĩa. "Nhẹ hơn đòn" không vẽ hình. Mục "Bộ đĩa" là một dòng ở nhóm Tập luyện, mở bảng trượt mỗi cỡ một dòng −/+ từ 0 (Tắt) đến 10 cặp và nút Lưu. Lưu một khóa `plates` dạng JSON (`{"25":4,…,"0.5":0}`), giá trị hỏng thì dùng mặc định; khóa đi theo bản sao lưu.
+- Sửa sau `v0.12.0` (2026-12-20): hàng đòn đĩa trên bàn phím số cao cố định, có từ lúc mở ô kg của bài barbell; ô chưa có số thì hàng ghi "Nhập tổng kg để xem cách xếp đĩa". Bàn phím không đổi cao khi gõ và cuộn ô đang nhập lên trên cả hàng này.
 
 **`v0.11` Kéo thả**
 
