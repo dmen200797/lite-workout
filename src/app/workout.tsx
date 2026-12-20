@@ -152,13 +152,14 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
   // Cuộn hàng đang nhập lên trên bàn phím số; pageY là vị trí chạm trên màn hình.
-  const reveal = (pageY?: number) => {
-    const limit = Dimensions.get('window').height - KEYPAD_HEIGHT - 72;
+  const reveal = (pageY: number | undefined, keypad: number) => {
+    const limit = Dimensions.get('window').height - keypad - 72;
     if (pageY !== undefined && pageY > limit) setTimeout(() => scrollRef.current?.scrollTo({ y: scrollY.current + pageY - limit }), 50);
   };
   const focusCell = (set: SetRow, field: Field, pageY?: number) => {
     setFocus({ setId: set.id, field, text: fieldText(field, set), fresh: true });
-    reveal(pageY);
+    const hit = find(set.id);
+    reveal(pageY, keypadHeight(!!hit && showsPlates(hit.item, field)));
   };
 
   // "Mở set" trên thông báo: mở bàn phím số ở ô còn thiếu của set đó.
@@ -201,6 +202,7 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
   };
 
   const focusedItem = focus ? find(focus.setId) : undefined;
+  const focusedPlates = !!focus && !!focusedItem && showsPlates(focusedItem.item, focus.field);
   const flash = doneFlashUntil > now;
 
   return (
@@ -257,7 +259,7 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
         onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: focus ? KEYPAD_HEIGHT : 24, gap: 20 }}
+        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: focus ? keypadHeight(focusedPlates) : 24, gap: 20 }}
         keyboardShouldPersistTaps="handled"
       >
         {items.length === 0 && (
@@ -296,8 +298,8 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
           sign={focusedItem.item.exercise.type === 'bodyweight' && focus.field === 'kg'}
           nextLabel={columns(focusedItem.item)[0]?.field === focus.field ? 'Tiếp' : 'Xong'}
           plates={
-            focusedItem.item.exercise.equipment === 'barbell' && focus.field === 'kg' && parseKg(focus.text) !== null
-              ? { result: plates(parseKg(focus.text)!, barKg(), plateSet()), bar: barKg() }
+            focusedPlates
+              ? { result: parseKg(focus.text) === null ? null : plates(parseKg(focus.text)!, barKg(), plateSet()), bar: barKg() }
               : undefined
           }
           onKey={onKey}
@@ -505,6 +507,11 @@ function ExerciseBlock({
 const RPE_VALUES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
 const KEYPAD_HEIGHT = 300; // chiều cao bàn phím số (dp), gồm thanh tiêu đề
+const PLATE_ROW = 82; // hàng đòn đĩa trên bàn phím số, cao cố định để bàn phím không đổi cao khi gõ
+
+// Ô kg của bài barbell có hàng đòn đĩa trên bàn phím số.
+const showsPlates = (item: WorkoutItem, field: Field) => item.exercise.equipment === 'barbell' && field === 'kg';
+const keypadHeight = (withPlates: boolean) => KEYPAD_HEIGHT + (withPlates ? PLATE_ROW : 0);
 
 const grid = {
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingVertical: 2 },
@@ -552,7 +559,7 @@ function Keypad({
   label: string;
   sign: boolean;
   nextLabel: string;
-  plates?: { result: PlateResult; bar: number };
+  plates?: { result: PlateResult | null; bar: number };
   onKey: (k: Key) => void;
   onNext: () => void;
   onHide: () => void;
@@ -575,7 +582,14 @@ function Keypad({
         </Text>
         <Button kind="ghost" label="Ẩn" onPress={onHide} style={{ minHeight: 44 }} />
       </View>
-      {plates && <PlateBar result={plates.result} bar={plates.bar} />}
+      {plates &&
+        (plates.result ? (
+          <PlateBar result={plates.result} bar={plates.bar} />
+        ) : (
+          <View style={{ height: PLATE_ROW, justifyContent: 'center', paddingLeft: 8 }}>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Nhập tổng kg để xem cách xếp đĩa</Text>
+          </View>
+        ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {keys.map((x) => (
           <KeyButton key={x.key} text={x.text} small={x.small} onPress={() => onKey(x.key)} />
@@ -625,7 +639,7 @@ function PlateBar({ result, bar }: { result: PlateResult; bar: number }) {
   const width = x + SLEEVE_W;
   const mid = PLATE_H / 2;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingBottom: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingBottom: 6, height: PLATE_ROW }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         {lines.map((line, i) => (
           <Text key={line} style={[{ color: i === 0 ? colors.muted : colors.yellow, fontSize: 13, fontWeight: i === 0 ? '400' : '600' }, num]}>

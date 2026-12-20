@@ -73,6 +73,9 @@ function DragRow({
   children: (handle: ReactNode) => ReactNode;
 }) {
   const { heights, from, to, dy } = drag;
+  // Mốc chạm lúc đặt ngón tay. translationY của RNGH tính lại từ lúc kích hoạt (sau giữ 200 ms),
+  // bỏ mất quãng ngón tay đã đi trong lúc giữ nên hàng chạy trễ sau ngón tay.
+  const y0 = useSharedValue(0);
   const style = useAnimatedStyle(() => {
     const f = from.value;
     if (f < 0) return { transform: [{ translateY: 0 }], zIndex: 0, opacity: 1 };
@@ -81,23 +84,29 @@ function DragRow({
   });
   const pan = usePanGesture({
     activateAfterLongPress: 200,
-    onActivate: () => {
+    onBegin: (e) => {
+      'worklet';
+      y0.value = e.absoluteY;
+    },
+    onActivate: (e) => {
       'worklet';
       from.value = index;
-      to.value = index;
-      dy.value = 0;
+      dy.value = e.absoluteY - y0.value;
+      to.value = dropIndex(heights.value, index, dy.value);
       scheduleOnRN(buzz);
     },
     onUpdate: (e) => {
       'worklet';
       if (from.value !== index) return;
-      dy.value = e.translationY;
-      to.value = dropIndex(heights.value, index, e.translationY);
+      dy.value = e.absoluteY - y0.value;
+      to.value = dropIndex(heights.value, index, dy.value);
     },
-    onDeactivate: () => {
+    onDeactivate: (e) => {
       'worklet';
       if (from.value !== index) return;
-      const t = to.value;
+      // Lần di cuối có thể chưa tới onUpdate khi kéo nhanh rồi thả.
+      const t = dropIndex(heights.value, index, e.absoluteY - y0.value);
+      to.value = t;
       dy.value = withTiming(dropOffset(heights.value, index, t), { duration: 120 }, () => {
         if (t === index) {
           from.value = -1;
