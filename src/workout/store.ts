@@ -646,6 +646,11 @@ export function restoreTables(tables: Tables) {
   seed();
 }
 
+// Giờ bắt đầu của mọi buổi đã lưu, cho widget tuần.
+export function savedStartTimes(): number[] {
+  return db.select({ t: workouts.startedAt }).from(workouts).where(savedWorkout()).orderBy(asc(workouts.startedAt)).all().map((r) => r.t);
+}
+
 export function doneWorkoutCount(): number {
   return db.select({ n: count() }).from(workouts).where(savedWorkout()).get()?.n ?? 0;
 }

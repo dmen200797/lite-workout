@@ -251,6 +251,7 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 
 - Widget 4×1 viết bằng Kotlin (RemoteViews), theo phương án A của bản thiết kế [Widget tuần này](https://claude.ai/artifact/RHUC7u1MYmWtyqKJSCCACV): bên trái số buổi tuần này, "buổi tuần này" và "Chuỗi N tuần" (màu vàng, ẩn khi bằng 0); bên phải 7 ô T2–CN, ngày có tập tô xanh có dấu tích, ngày đã qua không tập tô xám, ngày chưa tới chỉ có viền, hôm nay có viền trắng. Nền tối như app.
 - Tuần tính từ thứ Hai như Hồ sơ. Chuỗi là số tuần liên tiếp có ít nhất một buổi đã lưu, tính cả tuần này nếu đã tập, tuần này chưa tập thì tính từ tuần trước. Cập nhật khi lưu, sửa, xóa buổi, khi khôi phục bản sao và khi sang ngày mới. Chạm mở app ở tab Tập.
+- Chốt thêm (2026-12-20): module Kotlin riêng `modules/week-widget`, tên trong danh sách widget "Tuần này", kéo rộng ngang được. JS gửi số buổi đã lưu theo ngày (`{"YYYY-MM-DD": n}`, ngày của giờ bắt đầu, giờ máy) khi mở app và mỗi khi bảng `workouts` đổi (gom các thay đổi trong 0,5 giây), nên lưu, sửa, xóa buổi và khôi phục bản sao đều tới widget; Kotlin lưu vào SharedPreferences và tự tính tuần, chuỗi lúc vẽ. Sang ngày mới: báo thức không chính xác lúc 0:00:01 (máy đang ngủ thì vẽ khi màn hình sáng lại) và khi đổi giờ, múi giờ. Số lớn là số buổi (hai buổi một ngày tính 2). Hôm nay chưa tập vẽ như ngày chưa tới, có viền trắng. Chạm mở `lite:///`. Widget đặt lên trước khi mở bản app có widget thì hiện 0 tới lần mở app đầu tiên.
 
 **`v0.15` Hiệu năng**
 
