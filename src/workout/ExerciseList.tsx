@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { type Equipment, equipment, type Muscle, muscles } from '../db/catalog';
+import { exerciseImagesOf } from '../db/freeExerciseData';
 import { Chip, colors, Row, Sheet, styles } from '../ui';
 import { filterExercises, type LibraryFilters } from './library.ts';
+import { MuscleFigure } from './MuscleMap';
 import { allExercises, type Exercise, useQuery } from './store';
 
 export const exerciseSubtitle = (e: Exercise) => `${muscles[e.primaryMuscle]}, ${equipment[e.equipment]}`;
@@ -55,6 +57,7 @@ export function ExerciseList({
         keyExtractor={(item) => (item === 'hidden' ? 'hidden' : item.id)}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96 }}
+        ListFooterComponent={data.length ? <Text style={{ color: colors.faint, fontSize: 12, paddingVertical: 16 }}>Hình và hướng dẫn: free-exercise-db</Text> : undefined}
         ListEmptyComponent={<Text style={{ color: colors.muted, paddingVertical: 24 }}>Không có bài nào khớp. Thử bỏ bớt bộ lọc.</Text>}
         renderItem={({ item }) =>
           item === 'hidden' ? (
@@ -64,6 +67,7 @@ export function ExerciseList({
               title={item.name}
               subtitle={exerciseSubtitle(item)}
               onPress={() => onPress(item)}
+              left={<ExerciseThumb exercise={item} />}
               right={selected && <Check on={selected.has(item.id)} />}
             />
           )
@@ -80,6 +84,20 @@ export function ExerciseList({
           ))}
         </ScrollView>
       </Sheet>
+    </View>
+  );
+}
+
+// Hình nhỏ 40 px đầu dòng: tư thế đầu của bài, không có thì hình nhóm cơ chính.
+function ExerciseThumb({ exercise }: { exercise: Exercise }) {
+  const [first] = exerciseImagesOf(exercise);
+  return (
+    <View style={{ width: 40, height: 40, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      {first ? (
+        <Image source={first} resizeMethod="resize" style={{ width: 40, height: 40 }} importantForAccessibility="no" />
+      ) : (
+        <MuscleFigure muscle={exercise.primaryMuscle} height={36} />
+      )}
     </View>
   );
 }

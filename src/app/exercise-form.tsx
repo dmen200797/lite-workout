@@ -9,11 +9,14 @@ import { defaultRest, deleteExercise, type ExerciseInput, exerciseHasSets, getEx
 
 type Picker = 'equipment' | 'type' | 'primary' | 'secondary' | null;
 
-// Thêm hoặc sửa bài tự tạo. Bài đã có set thì khóa loại bài và số quả tạ (Q15).
+// Thêm hoặc sửa bài tự tạo và bài nhập. Bài đã có set thì khóa loại bài và số quả tạ (Q15).
+// Bài nhập (free-exercise-db) chỉ sửa nhóm cơ, số quả và nghỉ; không xóa vì seed sẽ chèn lại.
 export default function ExerciseForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [initial] = useState(() => (id ? getExercise(id) : undefined));
   const locked = !!id && exerciseHasSets(id);
+  const imported = initial?.source === 'import';
+  const importedNote = 'Bài từ bộ dữ liệu free-exercise-db chỉ sửa được nhóm cơ, số quả và thời gian nghỉ.';
   const [form, setForm] = useState<ExerciseInput>(
     initial ?? { name: '', equipment: 'dumbbell', type: 'weightReps', primaryMuscle: 'chest', secondaryMuscles: [], weightCount: 1, restSeconds: null },
   );
@@ -58,9 +61,21 @@ export default function ExerciseForm() {
     <Screen back title={id ? 'Sửa bài tập' : 'Bài tập mới'} right={<Button kind="ghost" label="Lưu" onPress={save} />}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Tên bài (tiếng Anh)</Text>
-        <TextInput value={form.name} onChangeText={(name) => set({ name })} style={styles.input} placeholder="Landmine Press" placeholderTextColor={colors.faint} />
-        <Field label="Dụng cụ" value={equipment[form.equipment]} onPress={() => setPick('equipment')} />
-        <Field label="Loại bài" value={exerciseTypes[form.type]} onPress={() => setPick('type')} locked={locked} />
+        <TextInput
+          value={form.name}
+          onChangeText={(name) => set({ name })}
+          editable={!imported}
+          style={[styles.input, imported && { opacity: 0.5 }]}
+          placeholder="Landmine Press"
+          placeholderTextColor={colors.faint}
+        />
+        <Field label="Dụng cụ" value={equipment[form.equipment]} onPress={() => setPick('equipment')} locked={imported && importedNote} />
+        <Field
+          label="Loại bài"
+          value={exerciseTypes[form.type]}
+          onPress={() => setPick('type')}
+          locked={(imported && importedNote) || (locked && 'Bài đã có set; đổi loại sẽ làm các set cũ hiển thị sai.')}
+        />
         <Field label="Nhóm cơ chính" value={muscles[form.primaryMuscle]} onPress={() => setPick('primary')} />
         <Field
           label="Nhóm cơ phụ"
@@ -86,7 +101,8 @@ export default function ExerciseForm() {
           <Text style={[{ color: colors.text, fontSize: 20, fontWeight: '600', minWidth: 64, textAlign: 'center' }, num]}>{formatClock(rest)}</Text>
           <Button label="+15" onPress={() => set({ restSeconds: rest + 15 })} />
         </View>
-        {id && <Button kind="danger" label="Xóa bài này" onPress={remove} style={{ marginTop: 32 }} />}
+        {imported && <Text style={{ color: colors.muted, fontSize: 13, marginTop: 24 }}>{importedNote}</Text>}
+        {id && !imported && <Button kind="danger" label="Xóa bài này" onPress={remove} style={{ marginTop: 32 }} />}
       </ScrollView>
       <Sheet visible={pick !== null} onClose={() => setPick(null)} title={pick === 'secondary' ? 'Nhóm cơ phụ (chọn nhiều)' : undefined}>
         <ScrollView style={{ maxHeight: 440 }}>
@@ -114,12 +130,13 @@ export default function ExerciseForm() {
   );
 }
 
-function Field({ label, value, onPress, locked }: { label: string; value: string; onPress: () => void; locked?: boolean }) {
+// locked: lý do không đổi được, hiện khi chạm.
+function Field({ label, value, onPress, locked }: { label: string; value: string; onPress: () => void; locked?: string | false }) {
   return (
     <>
       <Text style={styles.label}>{label}</Text>
       <Pressable
-        onPress={locked ? () => Alert.alert('Không đổi được loại bài', 'Bài đã có set; đổi loại sẽ làm các set cũ hiển thị sai.') : onPress}
+        onPress={locked ? () => Alert.alert(`Không đổi được ${label.toLowerCase()}`, locked) : onPress}
         style={[styles.input, { justifyContent: 'center', opacity: locked ? 0.5 : 1 }]}
       >
         <Text style={{ color: colors.text, fontSize: 15 }}>{value}</Text>

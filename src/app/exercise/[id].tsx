@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 
 import { equipment, muscles } from '../../db/catalog';
+import { exerciseGuide, exerciseImagesOf } from '../../db/freeExerciseData';
 import { Button, Chip, colors, num, Screen, Segmented } from '../../ui';
 import { previousLabel } from '../../workout/previous';
 import { chartPoints, type ChartRange, exerciseRecords, formatMetric, type Metric, metricLabels, metricsFor } from '../../workout/records';
@@ -28,6 +29,8 @@ export default function ExerciseDetail() {
   if (!exercise) return <Screen back title="Không tìm thấy bài" />;
 
   const secondary = exercise.secondaryMuscles.map((m) => muscles[m]).join(', ');
+  const images = exerciseImagesOf(exercise);
+  const guide = exerciseGuide(exercise);
   const metrics = metricsFor[exercise.type];
   const metric = picked ?? metrics[0];
   const chart = chartPoints(history, exercise, metric, range, Date.now());
@@ -39,13 +42,15 @@ export default function ExerciseDetail() {
     <Screen
       back
       title={exerciseTitle(exercise)}
-      right={exercise.source === 'user' && <Button kind="ghost" label="Sửa" onPress={() => router.push({ pathname: '/exercise-form', params: { id } })} />}
+      right={exercise.source !== 'builtin' && <Button kind="ghost" label="Sửa" onPress={() => router.push({ pathname: '/exercise-form', params: { id } })} />}
     >
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
+        {images.length > 0 && <Frames images={images} />}
         <Text style={{ color: colors.muted }}>
           {equipment[exercise.equipment]}, {muscles[exercise.primaryMuscle]}
           {secondary ? `, phụ: ${secondary}` : ''}
         </Text>
+        {guide && <Guide en={guide.en} vi={guide.vi} />}
         <Segmented
           options={[
             ['chart', 'Biểu đồ'],
@@ -152,7 +157,62 @@ export default function ExerciseDetail() {
           label={exercise.isHidden ? 'Hiện lại trong thư viện' : 'Ẩn khỏi thư viện'}
           onPress={() => setExerciseHidden(id, !exercise.isHidden)}
         />
+        {images.length > 0 && <Text style={{ color: colors.faint, fontSize: 12 }}>Hình và hướng dẫn: free-exercise-db</Text>}
       </ScrollView>
     </Screen>
+  );
+}
+
+// Tư thế đầu và cuối tự đổi mỗi giây; chạm để dừng ở hình đang hiện, chạm lại để chạy tiếp.
+function Frames({ images }: { images: number[] }) {
+  const [frame, setFrame] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || images.length < 2) return;
+    const timer = setInterval(() => setFrame((f) => (f + 1) % images.length), 1000);
+    return () => clearInterval(timer);
+  }, [paused, images.length]);
+  return (
+    <Pressable
+      onPress={() => setPaused((p) => !p)}
+      accessibilityRole="button"
+      accessibilityLabel={paused ? 'Hình động tác, chạm để chạy tiếp' : 'Hình động tác, chạm để dừng'}
+      style={{ backgroundColor: '#FFFFFF', borderRadius: 12, overflow: 'hidden', width: '100%', aspectRatio: 3 / 2 }}
+    >
+      {/* Giữ cả hai hình, chỉ đổi độ mờ, để không nháy trắng khi đổi. */}
+      {images.map((src, i) => (
+        <Image key={i} source={src} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%', opacity: i === frame ? 1 : 0 }} />
+      ))}
+      {paused && (
+        <Text style={{ position: 'absolute', right: 8, bottom: 8, color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 6, paddingHorizontal: 6, fontSize: 12 }}>
+          Đã dừng
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+// Hướng dẫn gập lại được: bản tiếng Việt nếu có, nút xem bản gốc.
+function Guide({ en, vi }: { en: string[]; vi?: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [original, setOriginal] = useState(false);
+  const steps = vi && !original ? vi : en;
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: 12 }}>
+      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ color: colors.text, fontWeight: '600', flex: 1 }}>Hướng dẫn</Text>
+        <Text style={{ color: colors.muted }}>{open ? '▾' : '▸'}</Text>
+      </Pressable>
+      {open && (
+        <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
+          {steps.map((s, i) => (
+            <Text key={i} style={{ color: colors.text, lineHeight: 21 }}>
+              {i + 1}. {s}
+            </Text>
+          ))}
+          {vi && <Button kind="ghost" label={original ? 'Xem bản tiếng Việt' : 'Xem bản gốc'} onPress={() => setOriginal((o) => !o)} style={{ alignSelf: 'flex-start', minHeight: 40 }} />}
+        </View>
+      )}
+    </View>
   );
 }

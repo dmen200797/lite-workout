@@ -62,11 +62,23 @@ export function MuscleMap({ levels, width, gap = 8, vertical }: { levels: Partia
   );
 }
 
-function Figure({ view, levels, width }: { view: 'front' | 'back'; levels: Partial<Record<Muscle, Level>>; width: number }) {
+const backMuscles: Muscle[] = ['back', 'lowerBack', 'traps', 'triceps', 'hamstrings', 'glutes', 'calves'];
+
+// Một mặt có nhóm cơ chính, cho hình nhỏ của bài không có hình động tác. Cardio và toàn thân: mặt trước, không tô.
+export function MuscleFigure({ muscle, height }: { muscle: Muscle; height: number }) {
+  return <Figure view={backMuscles.includes(muscle) ? 'back' : 'front'} levels={{ [muscle]: 4 }} width={height / 2.2} decorative />;
+}
+
+function Figure({ view, levels, width, decorative }: { view: 'front' | 'back'; levels: Partial<Record<Muscle, Level>>; width: number; decorative?: boolean }) {
   const img = images[view];
   const layer: ImageStyle = { position: 'absolute', left: 0, top: 0, width, height: width * 2.2 };
   return (
-    <View accessible accessibilityLabel={view === 'front' ? 'Nhóm cơ mặt trước' : 'Nhóm cơ mặt sau'} style={{ width, height: width * 2.2 }}>
+    <View
+      accessible={!decorative}
+      importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
+      accessibilityLabel={view === 'front' ? 'Nhóm cơ mặt trước' : 'Nhóm cơ mặt sau'}
+      style={{ width, height: width * 2.2 }}
+    >
       <Image source={img.body} style={[layer, { tintColor: skin }]} />
       {(Object.entries(levels) as [Muscle, Level][]).map(([m, level]) =>
         img.muscles[m] === undefined ? null : <Image key={m} source={img.muscles[m]} style={[layer, { tintColor: levelColors[level] }]} />,

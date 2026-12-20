@@ -189,9 +189,10 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   );
 }
 
-export function Row({ title, subtitle, onPress, right }: { title: string; subtitle?: string; onPress?: () => void; right?: ReactNode }) {
+export function Row({ title, subtitle, onPress, left, right }: { title: string; subtitle?: string; onPress?: () => void; left?: ReactNode; right?: ReactNode }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+      {left}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500' }} numberOfLines={1}>
           {title}
