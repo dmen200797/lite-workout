@@ -1,15 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { colors, IconButton, num, RecordChip, Screen, Segmented } from '../../ui';
 import { durationLabel, shortDate, trainedDays } from '../../workout/history';
-import { exerciseTitle, type HistoryEntry, historyEntries, useQuery } from '../../workout/store';
+import { doneWorkoutCount, exerciseTitle, HISTORY_PAGE, type HistoryEntry, historyMonth, historyPage, useTabQuery } from '../../workout/store';
 
 const weekHead = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 export default function History() {
-  const entries = useQuery(historyEntries);
   const [view, setView] = useState<'list' | 'month'>('list');
   return (
     <Screen title="Lịch sử">
@@ -23,19 +22,36 @@ export default function History() {
           onChange={setView}
         />
       </View>
-      {view === 'list' ? <List entries={entries} /> : <Month entries={entries} />}
+      {view === 'list' ? <List /> : <Month />}
     </Screen>
   );
 }
 
-function List({ entries }: { entries: HistoryEntry[] }) {
+// Mỗi dòng của FlatList là một trang 30 buổi, chỉ nạp khi cuộn tới gần.
+function List() {
+  const count = useTabQuery(doneWorkoutCount);
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
-      {entries.length === 0 && <Text style={{ color: colors.muted }}>Chưa có buổi tập nào được lưu.</Text>}
+    <FlatList
+      data={Array.from({ length: Math.ceil(count / HISTORY_PAGE) }, (_, page) => page)}
+      keyExtractor={String}
+      renderItem={({ item }) => <Page page={item} />}
+      initialNumToRender={1}
+      maxToRenderPerBatch={1}
+      windowSize={5}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}
+      ListEmptyComponent={<Text style={{ color: colors.muted }}>Chưa có buổi tập nào được lưu.</Text>}
+    />
+  );
+}
+
+function Page({ page }: { page: number }) {
+  const entries = useTabQuery(() => historyPage(page), [page]);
+  return (
+    <View style={{ gap: 12 }}>
       {entries.map((e) => (
         <EntryCard key={e.workout.id} entry={e} />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -65,15 +81,13 @@ function EntryCard({ entry: { workout, items, volume, doneSets, records } }: { e
   );
 }
 
-function Month({ entries }: { entries: HistoryEntry[] }) {
+function Month() {
   const today = new Date();
   const [month, setMonth] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [day, setDay] = useState<number | null>(null);
+  const entries = useTabQuery(() => historyMonth(month.y, month.m), [month.y, month.m]);
   const days = trainedDays(entries.map((e) => e.workout.startedAt), month.y, month.m);
-  const inMonth = entries.filter((e) => {
-    const d = new Date(e.workout.startedAt);
-    return d.getFullYear() === month.y && d.getMonth() === month.m && (day === null || d.getDate() === day);
-  });
+  const shown = entries.filter((e) => day === null || new Date(e.workout.startedAt).getDate() === day);
   const shift = (n: number) => {
     const d = new Date(month.y, month.m + n, 1);
     setMonth({ y: d.getFullYear(), m: d.getMonth() });
@@ -134,9 +148,9 @@ function Month({ entries }: { entries: HistoryEntry[] }) {
         })}
       </View>
       <Text style={{ color: colors.muted, fontSize: 13 }}>
-        {day === null ? `${inMonth.length} buổi trong tháng này` : `${inMonth.length} buổi ngày ${day}/${month.m + 1}`}
+        {day === null ? `${shown.length} buổi trong tháng này` : `${shown.length} buổi ngày ${day}/${month.m + 1}`}
       </Text>
-      {inMonth.map((e) => (
+      {shown.map((e) => (
         <EntryCard key={e.workout.id} entry={e} />
       ))}
     </ScrollView>

@@ -6,6 +6,7 @@ import m0001 from './0001_clean_lockheed.sql';
 import m0002 from './0002_organic_the_enforcers.sql';
 import m0003 from './0003_thin_hobgoblin.sql';
 import m0004 from './0004_amusing_demogoblin.sql';
+import m0005 from './0005_soft_callisto.sql';
 
   export default {
     journal,
@@ -14,7 +15,8 @@ import m0004 from './0004_amusing_demogoblin.sql';
 m0001,
 m0002,
 m0003,
-m0004
+m0004,
+m0005
     }
   }
   

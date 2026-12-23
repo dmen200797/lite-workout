@@ -12,13 +12,13 @@ import { formatKg } from '../../workout/input';
 import { levelColors, MuscleMap, untrainedColor } from '../../workout/MuscleMap';
 import { type Group, groupSets, muscleLevels, type Period, periodStats, periodWorkouts, weeklyStats } from '../../workout/profile';
 import { dateLabel, measureChart, measureText } from '../../workout/measurements';
-import { exerciseTitle, measurementList, profileWorkouts, useQuery } from '../../workout/store';
+import { exerciseTitle, measurementList, profileWorkouts, useQuery, useTabQuery } from '../../workout/store';
 
 
 const periodTitle: Record<Exclude<Period, 'last'>, string> = { '7d': '7 ngày qua', '28d': '4 tuần qua' };
 
 export default function Profile() {
-  const all = useQuery(profileWorkouts);
+  const all = useTabQuery(() => profileWorkouts());
   const backupAt = useQuery(lastDriveBackup);
   const [period, setPeriod] = useState<Period>('last');
   const [picked, setPicked] = useState<string | null>(null);
