@@ -141,7 +141,7 @@ MVP gồm 5 nhóm chức năng, sắp theo 4 tab: Bắt đầu tập, Lịch s�
 **Thống kê, kỷ lục, công cụ tính đĩa: quy tắc chi tiết (chốt 2026-12-16)**
 
 - Kỷ lục theo loại bài: tạ và máy có tạ nặng nhất, 1RM Epley (kg × (1 + lần/30), set 1 lần thì bằng kg), khối lượng lớn nhất một set; trọng lượng cơ thể có số lần nhiều nhất và +kg nặng nhất; bài thời gian có thời gian dài nhất; cardio có quãng đường xa nhất và thời gian dài nhất. Set khởi động không tính; set drop và thất bại có tính.
-- Kỷ lục tính khi cần từ bảng set, không lưu bảng riêng; sửa, xóa buổi cũ thì kỷ lục tự đúng.
+- Kỷ lục tính từ bảng set; sửa, xóa buổi cũ thì kỷ lục tự đúng (từ `v0.15` có bảng phụ `workout_bests` để tính nhanh, không sao lưu).
 - Huy hiệu hiện ngay khi tích set, xét mọi kỷ lục của loại bài: phải vượt hẳn kỷ lục các buổi đã lưu và các set trước trong buổi; set sau vượt thì huy hiệu chuyển sang set sau; nhiều kỷ lục cùng set gộp một dòng. Lần đầu tập bài thì không có huy hiệu. Màn kết thúc liệt kê kỷ lục mới theo bài. Màn chi tiết buổi đã tập hiện huy hiệu dưới từng set, so với các buổi bắt đầu trước buổi đó; thẻ ở Lịch sử ghi số kỷ lục của buổi (Sửa 2026-12-16).
 - Màn chi tiết bài có ba thẻ Biểu đồ, Kỷ lục, Lịch sử. Biểu đồ mỗi buổi một cột (set tốt nhất của buổi), chip chỉ số theo kỷ lục của loại bài (một chỉ số thì ẩn chip), khoảng 3 tháng (mặc định), 1 năm, tất cả, có chênh lệch so với buổi trước. Kỷ lục ghi kèm set lập kỷ lục.
 - Công cụ tính đĩa mở từ bàn phím khi nhập kg bài barbell; đòn 20 kg, đĩa cố định 25/20/15/10/5/2,5/1,25 kg, tính tham lam không giới hạn số đĩa (chỉnh bộ đĩa và vẽ hình từ `v0.10`, phần lẻ thành "Thiếu x kg"); hiện số đĩa mỗi bên, "Chỉ đòn", "Nhẹ hơn đòn" hoặc phần lẻ.
@@ -256,6 +256,9 @@ Mỗi giai đoạn kết thúc bằng một bản APK cài được để anh d�
 **`v0.15` Hiệu năng**
 
 - Viết test tạo 3000 buổi giả để đo Lịch sử và kỷ lục; chỉ sửa khi chậm thật. Nếu sửa: Lịch sử tải từng 30 buổi khi cuộn, lịch tháng chỉ hỏi ngày của tháng đang xem; kỷ lục lưu vào bảng phụ không sao lưu, sửa buổi cũ thì tính lại từ buổi đó trở đi.
+- Kết quả đo (2026-12-23, 3000 buổi, 72.000 set, trên máy tính, điện thoại chậm hơn nhiều lần): Lịch sử 4400 ms, Hồ sơ 800 ms, mỗi lần ghi ở màn đang tập khoảng 150 ms; hai tab này còn chạy lại sau mỗi lần ghi khi đang tập. Đều chậm thật nên đã sửa. Sau khi sửa: trang đầu Lịch sử khoảng 70 ms, Hồ sơ 7 ms, màn đang tập khoảng 25 ms; lần mở đầu sau khi khôi phục 3000 buổi mất khoảng 2,3 giây để tính lại bảng phụ. Trên máy ảo với APK `v0.15.0`: khôi phục 3000 buổi khoảng 23 giây, lần mở Lịch sử đầu tiên sau đó khoảng 10 giây (một lần), các lần sau dưới 2 giây.
+- Cách làm: bảng `workout_bests` lưu giá trị tốt nhất theo từng chỉ số của mỗi bài trong mỗi buổi đã lưu, số kỷ lục tính bằng cách so với các buổi trước lúc đọc. Vì vậy sửa buổi cũ chỉ phải tính lại đúng buổi đó, các buổi sau tự đúng. Trigger SQLite xóa dòng của buổi khi set, bài hoặc buổi đổi; app tính lại khi cần.
+- Làm thêm ngoài dự kiến vì đo thấy chậm: chỉ mục cho `sets`, `workout_exercises`, `workouts`; "Lần trước" chỉ nạp lần tập gần nhất; Hồ sơ chỉ nạp 43 ngày gần nhất và buổi gần nhất; Lịch sử và Hồ sơ không chạy lại khi tab không hiện, quay lại mới cập nhật.
 
 ## Để sau nữa
 

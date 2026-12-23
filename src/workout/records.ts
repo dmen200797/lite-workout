@@ -3,7 +3,7 @@ import { formatClock, formatKg, formatKm } from './input.ts';
 import type { PastWorkout, PrevSet } from './previous.ts';
 import { setVolume, type VolumeExercise } from './volume.ts';
 
-// Kỷ lục, biểu đồ và huy hiệu của một bài. Tính khi cần từ các set đã xong, không lưu bảng riêng.
+// Kỷ lục, biểu đồ và huy hiệu của một bài, tính từ các set đã xong. store.ts lưu giá trị tốt nhất mỗi buổi ở bảng phụ workout_bests.
 
 export type Metric = 'heaviest' | 'oneRm' | 'bestVolume' | 'reps' | 'plusKg' | 'duration' | 'distance';
 export type RecordEntry = { metric: Metric; value: number; set: PrevSet; endedAt: number };
@@ -93,24 +93,20 @@ export function chartPoints(history: PastWorkout[], exercise: VolumeExercise, me
 // Huy hiệu trong buổi: với mỗi set, các chỉ số mà set đó đang giữ kỷ lục.
 // Phải vượt hẳn kỷ lục các buổi trước và các set trước trong buổi; set sau vượt thì huy hiệu chuyển sang set sau.
 // Chỉ số chưa có kỷ lục cũ (lần đầu tập bài) thì không có huy hiệu.
-export function newRecords(history: PastWorkout[], sets: (PrevSet & { completed: boolean })[], exercise: VolumeExercise): Metric[][] {
+// old: kỷ lục từng chỉ số của các buổi trước.
+export function newRecords(old: Map<Metric, number>, sets: (PrevSet & { completed: boolean })[], exercise: VolumeExercise): Metric[][] {
   const result: Metric[][] = sets.map(() => []);
-  for (const old of exerciseRecords(history, exercise)) {
-    let best = old.value;
+  for (const metric of metricsFor[exercise.type]) {
+    let best = old.get(metric);
+    if (best === undefined) continue;
     let holder = -1;
     sets.forEach((s, i) => {
-      const value = s.completed ? metricValue(s, old.metric, exercise) : null;
-      if (value !== null && value > best) [best, holder] = [value, i];
+      const value = s.completed ? metricValue(s, metric, exercise) : null;
+      if (value !== null && value > best!) [best, holder] = [value, i];
     });
-    if (holder >= 0) result[holder].push(old.metric);
+    if (holder >= 0) result[holder].push(metric);
   }
   return result;
-}
-
-// Số huy hiệu của từng buổi một bài (xếp theo lúc bắt đầu, tăng dần), mỗi buổi so với các buổi trước nó.
-// shortcut: tính lại kỷ lục từ đầu cho mỗi buổi (bình phương số buổi); làm dồn dần nếu Lịch sử chậm khi có vài nghìn buổi.
-export function recordCounts(workouts: PastWorkout[], exercise: VolumeExercise): number[] {
-  return workouts.map((w, i) => newRecords(workouts.slice(0, i), w.sets.map((s) => ({ ...s, completed: true })), exercise).flat().length);
 }
 
 // Tên và giá trị từng kỷ lục của set, ví dụ ["Tạ nặng nhất", "72,5 kg"].

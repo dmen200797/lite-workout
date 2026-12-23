@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { PastWorkout, PrevSet } from './previous.ts';
-import { chartPoints, exerciseRecords, formatMetric, newRecords, recordCounts, recordParts } from './records.ts';
+import { chartPoints, exerciseRecords, formatMetric, newRecords, recordParts } from './records.ts';
 
 const set = (weightKg: number | null, reps: number | null, setType: PrevSet['setType'] = 'normal'): PrevSet => ({ setType, weightKg, reps, durationSec: null, distanceM: null });
 const day = (d: number, ...sets: PrevSet[]): PastWorkout => ({ routineId: null, endedAt: Date.UTC(2026, 11, d), sets });
@@ -90,7 +90,7 @@ test('biểu đồ lọc theo 3 tháng, 1 năm hoặc tất cả; buổi không 
 });
 
 const doing = (weightKg: number, reps: number, completed = true, setType: PrevSet['setType'] = 'normal') => ({ ...set(weightKg, reps, setType), completed });
-const past = [day(3, set(70, 8))]; // nặng nhất 70, 1RM 88,7, khối lượng 560
+const past = new Map(exerciseRecords([day(3, set(70, 8))], barbell).map((r) => [r.metric, r.value])); // nặng nhất 70, 1RM 88,7, khối lượng 560
 
 test('huy hiệu: set đã xong vượt hẳn kỷ lục cũ, liệt kê mọi kỷ lục của set', () => {
   assert.deepEqual(newRecords(past, [doing(60, 10), doing(72.5, 8), doing(70, 8)], barbell), [['bestVolume'], ['heaviest', 'oneRm'], []]);
@@ -105,7 +105,7 @@ test('set chưa xong và set khởi động không có huy hiệu', () => {
 });
 
 test('lần đầu tập bài thì không có huy hiệu', () => {
-  assert.deepEqual(newRecords([], [doing(100, 5)], barbell), [[]]);
+  assert.deepEqual(newRecords(new Map(), [doing(100, 5)], barbell), [[]]);
 });
 
 test('hiển thị giá trị kỷ lục theo đơn vị của chỉ số', () => {
@@ -121,9 +121,4 @@ test('huy hiệu của set: tên và giá trị từng kỷ lục', () => {
     ['Tạ nặng nhất', '72,5 kg'],
     ['1RM ước tính', '91,8 kg'],
   ]);
-});
-
-test('số kỷ lục mỗi buổi so với các buổi trước nó; buổi đầu không có', () => {
-  const workouts = [day(3, set(60, 10)), day(10, set(70, 8)), day(12, set(72.5, 8), set(50, 5, 'warmup'))];
-  assert.deepEqual(recordCounts(workouts, barbell), [0, 2, 2]);
 });
