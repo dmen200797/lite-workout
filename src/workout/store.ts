@@ -310,9 +310,9 @@ export function setItemRest(item: WorkoutItem, sec: number) {
 
 // Chạm ô "Xong". Trả về ô còn thiếu nếu chưa đánh dấu được.
 export function toggle(workout: Workout, item: WorkoutItem, index: number, now = Date.now()) {
-  // Đọc lại set: bấm Xong ngay sau khi gõ thì item trên màn hình chưa có số vừa gõ, ghi theo item sẽ đè mất số đó.
+  // Đọc lại set và đồng hồ nghỉ: bấm Xong ngay sau khi gõ thì item trên màn hình chưa có số vừa gõ, ghi theo item sẽ đè mất số đó.
   const set = db.select().from(sets).where(eq(sets.id, item.sets[index].id)).get()!;
-  const result = toggleSet({ set, prev: item.prev[index], type: item.exercise.type as ExerciseType, rest: workout, now, restSec: restSecondsFor(item) });
+  const result = toggleSet({ set, prev: item.prev[index], type: item.exercise.type as ExerciseType, rest: getWorkout(workout.id) ?? workout, now, restSec: restSecondsFor(item) });
   if ('missing' in result) return result;
   db.transaction((tx) => {
     const { weightKg, reps, durationSec, distanceM, completed } = result.set;
@@ -328,7 +328,8 @@ export function setRest(workoutId: string, rest: Rest) {
 }
 
 export function shiftWorkoutRest(workout: Workout, deltaSec: number, now = Date.now()): Rest {
-  const rest = shiftRest(workout, deltaSec, now);
+  // Đọc lại: bấm nhanh thì workout trên màn hình chưa có lần bấm trước.
+  const rest = shiftRest(getWorkout(workout.id) ?? workout, deltaSec, now);
   setRest(workout.id, rest);
   return rest;
 }

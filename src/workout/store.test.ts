@@ -91,6 +91,21 @@ test('bấm Xong ngay sau khi gõ thì giữ số vừa gõ dù màn hình chưa
   store.deleteWorkout(id);
 });
 
+test('đồng hồ nghỉ tính từ SQLite: bấm nhanh ±15 giây không sót, bỏ tích set không chạy lại giờ nghỉ đã bỏ qua', () => {
+  const id = store.startWorkout(now + 5);
+  store.addExercises(store.getWorkout(id)!, ['e0']);
+  store.updateSet(store.workoutItems(store.getWorkout(id)!)[0].sets[0].id, { weightKg: 50, reps: 5 });
+  store.toggle(store.getWorkout(id)!, store.workoutItems(store.getWorkout(id)!)[0], 0, now);
+  const stale = store.getWorkout(id)!;
+  for (let i = 0; i < 4; i++) store.shiftWorkoutRest(stale, 15, now);
+  store.shiftWorkoutRest(stale, -15, now);
+  assert.equal(store.getWorkout(id)!.restEndsAt, stale.restEndsAt! + 45_000);
+  store.setRest(id, { restEndsAt: null, restTotalSec: null });
+  store.toggle(stale, store.workoutItems(stale)[0], 0, now);
+  assert.equal(store.getWorkout(id)!.restEndsAt, null);
+  store.deleteWorkout(id);
+});
+
 test('"Lần trước" lấy lần tập gần nhất, theo routine nếu buổi thuộc routine', () => {
   raw.exec("insert into routines (id, created_at, updated_at, name, position) values ('r1', 0, 0, 'A', 0); update workouts set routine_id = 'r1' where id in ('w5', 'w15')");
   const id = store.startWorkout(now + 10);
