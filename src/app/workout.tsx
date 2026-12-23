@@ -94,7 +94,13 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
   const items = useQuery(() => workoutItems(workout), [workout]);
   const badges = useQuery(() => recordBadges(workout, items), [workout, items]);
   const now = useNow(500);
-  const [focus, setFocus] = useState<Focus | null>(null);
+  const [focus, setFocusState] = useState<Focus | null>(null);
+  // Ô đang nhập mới nhất: bấm nhanh thì phím sau tới trước khi màn hình vẽ lại, đọc `focus` sẽ mất phím trước.
+  const focusRef = useRef<Focus | null>(null);
+  const setFocus = (next: Focus | null) => {
+    focusRef.current = next;
+    setFocusState(next);
+  };
   const [typeFor, setTypeFor] = useState<(SetRow & { mark: string }) | null>(null);
   const [menuFor, setMenuFor] = useState<WorkoutItem | null>(null);
   const [restFor, setRestFor] = useState<WorkoutItem | null>(null);
@@ -175,13 +181,15 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
   const doToggle = (item: WorkoutItem, index: number, pageY?: number) => {
     const result = toggle(workout, item, index);
     if ('missing' in result) {
-      focusCell(item.sets[index], result.missing, pageY);
+      // Ô thiếu số đang trống trong SQLite, còn item có thể là bản trước khi xóa số.
+      focusCell({ ...item.sets[index], ...fieldPatch(result.missing, '') }, result.missing, pageY);
       return false;
     }
     return true;
   };
 
   const onKey = (key: Key) => {
+    const focus = focusRef.current;
     if (!focus) return;
     const hit = find(focus.setId);
     if (!hit) return setFocus(null);
@@ -192,6 +200,7 @@ function ActiveWorkout({ workout, openSetId }: { workout: Workout; openSetId?: s
   };
 
   const onNext = () => {
+    const focus = focusRef.current;
     if (!focus) return;
     const hit = find(focus.setId);
     if (!hit) return setFocus(null);
